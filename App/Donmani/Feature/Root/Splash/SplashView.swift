@@ -56,7 +56,7 @@ struct SplashView: View {
             loadData()
         }
         .background {
-            BackgroundView(
+            GradientBackground(
                 colors: [
                     ColorPalette.Semantic.backgroundTop,
                     ColorPalette.Semantic.backgroundBottom,

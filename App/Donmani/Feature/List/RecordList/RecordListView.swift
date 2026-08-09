@@ -64,7 +64,7 @@ struct RecordListView: View {
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
         .onAppear {
             GA.View(event: .recordhistory).send()

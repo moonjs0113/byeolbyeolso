@@ -151,7 +151,7 @@ struct RecordWritingView: View {
         }
         .background {
             ZStack {
-                BackgroundView()
+                GradientBackground()
                 if let categoryColor = store.savedCategory?.color {
                     ColorBackgroundView(color: categoryColor)
                 }

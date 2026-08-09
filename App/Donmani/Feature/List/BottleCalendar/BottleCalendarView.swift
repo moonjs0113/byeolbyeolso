@@ -72,7 +72,7 @@ struct BottleCalendarView: View {
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
         .overlay {
             if store.isPresentLoadingIndicator {

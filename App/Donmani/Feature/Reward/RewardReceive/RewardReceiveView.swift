@@ -55,7 +55,7 @@ struct RewardReceiveView: View {
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
     }
 }

@@ -1,25 +1,23 @@
 //
-//  BackgroundView.swift
-//  Donmani
+//  GradientBackground.swift
+//  DesignSystem
 //
 //  Created by 문종식 on 2/1/25.
 //
 
 import SwiftUI
-import DesignSystem
-import Domain
 
-struct BackgroundView: View {
+public struct GradientBackground: View {
     let colors: [Color]
-    
-    init(colors: [Color] = [
+
+    public init(colors: [Color] = [
         ColorPalette.Primary.deepBlue30,
         ColorPalette.Primary.deepBlue50
     ]) {
         self.colors = colors
     }
-    
-    var body: some View {
+
+    public var body: some View {
         ZStack {
             LinearGradient(
                 colors: colors,
@@ -33,5 +31,5 @@ struct BackgroundView: View {
 }
 
 #Preview {
-    BackgroundView()
+    GradientBackground()
 }

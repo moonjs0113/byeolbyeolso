@@ -173,7 +173,7 @@ struct SettingView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .background {
-                BackgroundView()
+                GradientBackground()
             }
             if isPresentingEditNameView {
                 EditNameView()

@@ -71,7 +71,7 @@ struct FortuneView: View {
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
     }
 }

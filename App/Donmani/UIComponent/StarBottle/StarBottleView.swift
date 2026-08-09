@@ -266,7 +266,7 @@ struct StarBottleView: View {
                         transaction.animation = nil
                     }
             } else {
-                BackgroundView(colors: [
+                GradientBackground(colors: [
                     ColorPalette.Semantic.backgroundTop,
                     ColorPalette.Semantic.backgroundBottom,
                 ])

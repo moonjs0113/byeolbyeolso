@@ -116,7 +116,7 @@ struct RecordEntryPointView: View {
         }
         .background {
             ZStack {
-                BackgroundView()
+                GradientBackground()
                 if store.isReadyToSave {
                     Color.black.opacity(0.6)
                         .ignoresSafeArea()

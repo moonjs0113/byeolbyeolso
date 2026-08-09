@@ -44,6 +44,9 @@ extension DecorationView {
                 .padding(.bottom, -.defaultLayoutPadding)
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func DecorationFullBottomSheet() -> some View {
@@ -75,6 +78,9 @@ extension DecorationView {
                 .padding(.top, .defaultLayoutPadding / 2)
                 .padding(.bottom, -.defaultLayoutPadding)
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
     }
 }

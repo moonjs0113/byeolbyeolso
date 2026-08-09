@@ -113,6 +113,7 @@ struct BottleCalendarStore {
                 
             case .closeYearSelectorBottomSheet:
                 state.isPresentYearSelectorBottomSheet = false
+                UINavigationController.isBlockSwipe = false
                 
             case .selectYear:
                 let year = state.years[state.selectedYearIndex]

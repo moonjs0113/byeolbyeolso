@@ -47,6 +47,9 @@ extension SettingView {
                 .padding(.vertical, 8)
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func EditNameView() -> some View {
@@ -106,6 +109,9 @@ extension SettingView {
                     .frame(alignment: .trailing)
                 }
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
         
     }

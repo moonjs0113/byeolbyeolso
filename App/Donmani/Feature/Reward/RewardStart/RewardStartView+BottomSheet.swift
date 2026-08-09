@@ -47,5 +47,8 @@ extension RewardStartView {
                 .padding(.bottom, -.defaultLayoutPadding)
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
 }

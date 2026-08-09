@@ -37,5 +37,8 @@ extension SplashView {
                 }
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
 }

@@ -1,28 +1,26 @@
 //
 //  BottomSheetView.swift
-//  Donmani
+//  DesignSystem
 //
 //  Created by 문종식 on 2/8/25.
 //
 
 import SwiftUI
-import DesignSystem
-import Domain
+import UIKit
 
-struct BottomSheetView<Content: View>: View {
+public struct BottomSheetView<Content: View>: View {
     private let isActiveClose: Bool
     private let closeAction: () -> Void
     private let addCancelButton: Bool
     private let content: (@escaping (@escaping () -> Void) -> Void) -> Content
-    
+
     private var isShowCloseButton: Bool {
         isActiveClose && addCancelButton
     }
-    
+
     @State private var isPresented = false
-    
-    
-    init(
+
+    public init(
         isActiveClose: Bool = true,
         closeAction: @escaping () -> Void,
         @ViewBuilder _ content: @escaping (@escaping (@escaping () -> Void) -> Void) -> Content
@@ -32,8 +30,8 @@ struct BottomSheetView<Content: View>: View {
         self.content = content
         self.addCancelButton = isActiveClose
     }
-    
-    init(
+
+    public init(
         isActiveClose: Bool = true,
         addCancelButton: Bool,
         closeAction: @escaping () -> Void,
@@ -44,8 +42,8 @@ struct BottomSheetView<Content: View>: View {
         self.content = content
         self.addCancelButton = addCancelButton
     }
-    
-    var body: some View {
+
+    public var body: some View {
         ZStack {
             Color(.black)
                 .opacity(isPresented ? 0.6 : 0)
@@ -73,7 +71,7 @@ struct BottomSheetView<Content: View>: View {
                             }
                         }
                         .padding(.bottom, .s3)
-                        
+
                         content { action in
                             dismiss(action)
                         }
@@ -101,10 +99,9 @@ struct BottomSheetView<Content: View>: View {
             withAnimation {
                 isPresented.toggle()
             }
-            UINavigationController.isBlockSwipe = true
         }
     }
-    
+
     private func dismiss(_ action: (() -> Void)?) {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         withAnimation {

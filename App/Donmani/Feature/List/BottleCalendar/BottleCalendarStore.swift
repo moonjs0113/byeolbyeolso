@@ -84,6 +84,7 @@ struct BottleCalendarStore {
         case selectYear
         
         case fetchMonthlyRecord(year: Int, month: Int)
+        case failedToFetchMonthlyRecord
         case delegate(Delegate)
         enum Delegate {
             case pushMonthlyBottleView(Day, [Record], [Reward])
@@ -168,7 +169,14 @@ struct BottleCalendarStore {
                     recordRepository.saveRecords(records)
                     await send(.hideLoading)
                     await send(.delegate(.pushMonthlyBottleView(Day(year: year, month: month, day: 1), records, monthlyRecordState.saveItems)))
+                } catch: { _, send in
+                    await send(.failedToFetchMonthlyRecord)
                 }
+                
+            case .failedToFetchMonthlyRecord:
+                state.isPresentLoadingIndicator = false
+                state.toastType = .splashNetworkError
+                
             default:
                 break
             }

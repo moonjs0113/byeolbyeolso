@@ -98,6 +98,8 @@ extension BottleCalendarView {
                         }
                         
                     }
+                    // 아직 열리지 않은 달(-1)은 탭할 수 없습니다.
+                    .allowsHitTesting((store.starCount[year]?[month] ?? 0) >= 0)
                     Spacer()
                 }
             }

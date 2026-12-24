@@ -108,6 +108,10 @@ struct MainView: View {
                 store.send(.refreshNotificationPermissionStatus)
             }
         }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
+        }
         .modal(
             isPresented: $store.isPresentDailyFortuneModal,
             config: ModalConfig(

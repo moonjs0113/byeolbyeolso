@@ -149,6 +149,10 @@ struct SettingView: View {
                         UINavigationController.isBlockSwipe = false
                     }
             }
+            if store.isLoading {
+                Color.black.opacity(0.1)
+                    .ignoresSafeArea()
+            }
         }
         .ignoresSafeArea(.keyboard)
     }

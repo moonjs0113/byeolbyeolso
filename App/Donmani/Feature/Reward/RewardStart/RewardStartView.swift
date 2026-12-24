@@ -12,6 +12,7 @@ import Networking
 import Domain
 
 struct RewardStartView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) private var dismiss
     @Bindable var store: StoreOf<RewardStartStore>
     
@@ -99,11 +100,20 @@ struct RewardStartView: View {
             if store.isPresentingGuideBottomSheet {
                 RewardGuideBottomSheet()
             }
+            
+            if store.isLoading {
+                Color.black.opacity(0.1)
+                    .ignoresSafeArea()
+            }
         }
         .webSheet(url: $store.webURLString)
         .onAppear {
             store.send(.toggleGuideBottomSheet)
             GA.View(event: .received).send()
+        }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
         }
         .navigationBarBackButtonHidden()
         .background {

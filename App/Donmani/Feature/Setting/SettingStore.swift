@@ -33,6 +33,7 @@ struct SettingStore {
         var isNotificationEnabled = false
         var isNoticeNotRead = false
         var isDecorationNotRead = false
+        var isLoading = false
         
         var toastType: ToastType = .none
         
@@ -82,6 +83,7 @@ struct SettingStore {
         case failedToSaveUserName
         
         case completeShowToast
+        case failedToLoad
         
         case binding(BindingAction<State>)
         case delegate(Delegate)
@@ -144,6 +146,8 @@ struct SettingStore {
                 state.isDecorationNotRead = isNotRead
                 
             case .touchDecorationButton:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 GA.Click(event: .settingCustomize).send()
                 return .run { send in
                     let day: Day = .today
@@ -152,7 +156,13 @@ struct SettingStore {
                     async let currentDecorationItemTask = rewardRepository.getMonthlyRewardItem(year: day.year, month: day.month )
                     let (decorationItem, currentDecorationItem) = try await (decorationItemTask, currentDecorationItemTask)
                     await send(.delegate(.pushDecoration(records ?? [], decorationItem, currentDecorationItem)))
+                } catch: { _, send in
+                    await send(.failedToLoad)
                 }
+                
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
 
             case .touchNotificationButton:
                 GA.Click(event: .settingNotice).send()

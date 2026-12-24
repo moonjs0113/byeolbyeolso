@@ -84,6 +84,8 @@ struct MainStore {
         case touchFortuneToby
         case touchTodayFortuneConfirm
         case completeDailyFortuneDismiss
+        case failedToLoad
+        case completeShowToast
         
         case updateRewardUI(RewardItemData)
         
@@ -185,6 +187,8 @@ struct MainStore {
                 state.isPresentingRecordYesterdayToolTip = true
                 
             case .dismissNewStarBottleView:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 state.isPresentingNewStarBottle = false
                 UINavigationController.isBlockSwipe = false
                 let year = Day.today.year
@@ -193,6 +197,8 @@ struct MainStore {
                     .run { send in
                         let summary = try await recordRepository.getYearlyRecordSummary(year: year)
                         await send(.delegate(.pushBottleCalendarView([year: summary])))
+                    } catch: { _, send in
+                        await send(.failedToLoad)
                     }
                 )
                 
@@ -239,13 +245,23 @@ struct MainStore {
                 
             case .touchTodayFortuneConfirm:
                 state.isPresentingTodayFortuneView = false
+                state.isLoading = true
                 return .merge(
                     .send(.delegate(.completeFortuneHomeEvent(shouldContinueImmediately: false))),
                     requestWeeklyFortuneEffect()
                 )
                 
             case .touchFortuneToby:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 return requestWeeklyFortuneEffect()
+                
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
+                
+            case .completeShowToast:
+                state.toastType = .none
                 
             case .touchEnableNotificationButton:
                 GA.Click(event: .settingNotice).send()
@@ -279,6 +295,8 @@ extension MainStore {
             )
             .sorted { $0.day < $1.day }
             await send(.delegate(.pushFortuneView(fortunes)))
+        } catch: { _, send in
+            await send(.failedToLoad)
         }
     }
 

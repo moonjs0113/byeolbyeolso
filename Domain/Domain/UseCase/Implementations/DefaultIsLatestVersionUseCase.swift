@@ -1,12 +1,12 @@
 //
-//  VersionManager.swift
-//  Donmani
+//  DefaultIsLatestVersionUseCase.swift
+//  Domain
 //
 //  Created by 문종식 on 3/14/25.
 //
 
-public struct VersionManager {
-    public func isLastestVersion(store: String, current: String) -> Bool {
+struct DefaultIsLatestVersionUseCase: IsLatestVersionUseCase {
+    func callAsFunction(store: String, current: String) -> Bool {
         if store == current {
             return true
         }
@@ -19,14 +19,8 @@ public struct VersionManager {
             let storeNum = i < storeComponents.count ? storeComponents[i] : 0
             let currentNum = i < currentComponents.count ? currentComponents[i] : 0
             
-            if storeNum == currentNum {
-                continue
-            }
-            if storeNum > currentNum {
-                return false
-            }
-            if storeNum < currentNum {
-                return true
+            if storeNum != currentNum {
+                return storeNum < currentNum
             }
         }
         

@@ -8,6 +8,10 @@
 import Foundation
 
 public enum UseCaseFactory {
+    public static func makeIsLatestVersionUseCase() -> IsLatestVersionUseCase {
+        DefaultIsLatestVersionUseCase()
+    }
+
     public static func makeGetRecordEntryDayTitleUseCase(
         recordRepository: RecordRepository
     ) -> GetRecordEntryDayTitleUseCase {

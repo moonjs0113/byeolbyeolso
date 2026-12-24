@@ -17,6 +17,7 @@ struct SplashView: View {
     @Dependency(\.recordRepository) var recordRepository
     @Dependency(\.rewardRepository) var rewardRepository
     @Dependency(\.appVersionRepository) var appVersionRepository
+    @Dependency(\.isLatestVersionUseCase) var isLatestVersionUseCase
     @Dependency(\.fileRepository) var fileRepository
     
     @State var isLatestVersion: Bool = true

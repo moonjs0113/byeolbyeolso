@@ -9,6 +9,15 @@ import ComposableArchitecture
 import Domain
 
 extension DependencyValues {
+    private enum IsLatestVersionUseCaseKey: DependencyKey {
+        static let liveValue: IsLatestVersionUseCase = UseCaseFactory.makeIsLatestVersionUseCase()
+    }
+
+    var isLatestVersionUseCase: IsLatestVersionUseCase {
+        get { self[IsLatestVersionUseCaseKey.self] }
+        set { self[IsLatestVersionUseCaseKey.self] = newValue }
+    }
+
     private enum GetRecordEntryDayTitleUseCaseKey: DependencyKey {
         static let liveValue: GetRecordEntryDayTitleUseCase = {
             @Dependency(\.recordRepository) var recordRepository

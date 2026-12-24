@@ -88,7 +88,7 @@ extension SplashView {
             let appVersion = (Bundle.main.infoDictionary?[infoDictionaryKey] as? String) ?? "0.0"
             settings.appVersion = appVersion
             let updateInfo = try await appVersionRepository.getAppVersion()
-            let isLatestVersion = VersionManager().isLastestVersion(store: updateInfo.latestVersion, current: appVersion)
+            let isLatestVersion = isLatestVersionUseCase(store: updateInfo.latestVersion, current: appVersion)
             self.isLatestVersion = isLatestVersion
             if updateInfo.isUpdateRequired {
                 if !isLatestVersion {

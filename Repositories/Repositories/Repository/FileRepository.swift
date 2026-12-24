@@ -41,12 +41,6 @@ struct DefaultFileRepository: FileRepository {
                     try self.fileDataSource.saveFile(from: data, name: "\(item.name)", type: .image)
                 }
             }
-            if let soundUrl = item.soundUrl {
-                group.addTask {
-                    let data = try await self.api.getResourceData(urlString: soundUrl)
-                    try self.fileDataSource.saveFile(from: data, name: "\(item.name)", type: .mp3)
-                }
-            }
             try await group.waitForAll()
         }
     }
@@ -63,7 +57,6 @@ struct DefaultFileRepository: FileRepository {
                 case .thumbnail: .thumbnail
                 case .image: .image
                 case .json: .json
-                case .mp3: .mp3
                 }
             }()
         )

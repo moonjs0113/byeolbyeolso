@@ -14,7 +14,6 @@ import Domain
 struct SettingView: View {
     enum Menutype {
         case decoration
-        case sound
         case notification
         case notice
         case recordGuide
@@ -25,8 +24,6 @@ struct SettingView: View {
             switch self {
             case .decoration:
                 "꾸미기"
-            case .sound:
-                "별통이 효과음"
             case .notification:
                 "앱 푸시 알림"
             case .notice:

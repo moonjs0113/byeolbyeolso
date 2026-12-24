@@ -75,7 +75,7 @@ struct DefaultRewardRepository: RewardRepository {
             userKey: userKey,
             year: year,
             month: month
-        ).map { $0.toDomain() }
+        ).compactMap { $0.toDomain() }
     }
     
     /// 히든 아이템 확인 여부 업데이트
@@ -89,7 +89,7 @@ struct DefaultRewardRepository: RewardRepository {
     
     /// 리워드 아이템 오픈
     func putOpenReward() async throws -> [Reward] {
-        try await api.putOpenReward(userKey: userKey).map { $0.toDomain() }
+        try await api.putOpenReward(userKey: userKey).compactMap { $0.toDomain() }
     }
     
     /// 월별 리워드 아이템 저장

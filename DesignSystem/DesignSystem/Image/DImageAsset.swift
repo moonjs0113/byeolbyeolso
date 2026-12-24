@@ -102,9 +102,6 @@ public enum DImageAsset: String {
     case rewardIconEffectHeartRipple = "reward_icon_effect_heart_ripple"
     case rewardIconEffectWishingMeteor = "reward_icon_effect_wishing_meteor"
 
-    case rewardIconSoundStardropDay = "reward_icon_sound_stardrop_day"
-    case rewardIconSoundWhisperingStarlight = "reward_icon_sound_whispering_starlight"
-    
     case rewardIconEmpty = "reward_icon_empty"
     
     // Reward Item

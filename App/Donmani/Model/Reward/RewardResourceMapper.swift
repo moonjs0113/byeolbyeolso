@@ -36,8 +36,6 @@ struct RewardResourceMapper {
             } else {
                 rewardResource = RewardBottleResource(rawValue: id)
             }
-        case .sound:
-            rewardResource = RewardSoundResource(rawValue: id)
         }
         return rewardResource.image()
     }
@@ -53,8 +51,6 @@ struct RewardResourceMapper {
             rewardResource = RewardDecorationResource(rawValue: id)
         case .bottle:
             rewardResource = RewardBottleResource(rawValue: id)
-        case .sound:
-            rewardResource = RewardSoundResource(rawValue: id)
         }
         return rewardResource.resourceName()
     }
@@ -280,34 +276,4 @@ private enum RewardEffectResource: Int, RewardResourceMappable {
     case rewardEffectHeartRipple = 14
     case rewardEffectFloatingBubble = 12
     case rewardEffectWishingMeteor = 13
-}
-
-private enum RewardSoundResource: Int, RewardResourceMappable {
-    func image() -> DImage {
-        var imageAsset: DImageAsset!
-        switch self {
-        case .rewardEmpty:
-            imageAsset = .rewardIconEmpty
-        case .rewardSoundStardropDay:
-            imageAsset = .rewardIconSoundStardropDay
-        case .rewardSoundWhisperingStarlight:
-            imageAsset = .rewardIconSoundWhisperingStarlight
-        }
-        return DImage(imageAsset)
-    }
-    
-    func resourceName() -> String {
-        switch self {
-        case .rewardEmpty:
-            return "reward_sound_empty"
-        case .rewardSoundStardropDay:
-            return "reward_sound_stardrop_day"
-        case .rewardSoundWhisperingStarlight:
-            return "reward_sound_whispering_starlight"
-        }
-    }
-    
-    case rewardEmpty = 5
-    case rewardSoundStardropDay = 28
-    case rewardSoundWhisperingStarlight = 29
 }

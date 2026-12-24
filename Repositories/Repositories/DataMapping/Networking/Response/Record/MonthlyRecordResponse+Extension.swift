@@ -12,7 +12,7 @@ extension MonthlyRecordResponse {
     func toDomain() -> MonthlyRecordState {
         MonthlyRecordState(
             records: self.records?.map { $0.toDomain() },
-            saveItems: self.saveItems.map { $0.toDomain() },
+            saveItems: self.saveItems.compactMap { $0.toDomain() },
             hasNotOpenedRewards: self.hasNotOpenedRewards,
             totalExpensesCount: self.totalExpensesCount
         )

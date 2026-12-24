@@ -11,14 +11,12 @@ public enum FileType {
     case thumbnail
     case image
     case json
-    case mp3
 
     var fileExtension: String {
         switch self {
         case .thumbnail: "png"
         case .image: "png"
         case .json: "json"
-        case .mp3: "mp3"
         }
     }
 

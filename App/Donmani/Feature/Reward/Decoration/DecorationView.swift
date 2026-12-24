@@ -65,7 +65,7 @@ struct DecorationView: View {
                     VStack {
                         HStack(spacing: .s4) {
                             ForEach(
-                                RewardItemCategory.cases,
+                                RewardItemCategory.allCases,
                                 id: \.self
                             ) { item in
                                 Button {
@@ -185,7 +185,7 @@ struct DecorationView: View {
         for key in RewardItemCategory.allCases {
             decorationItem[key] = Reward.previewAllData.filter{ $0.category == key }
             switch key {
-            case .decoration, .effect, .sound:
+            case .decoration, .effect:
                 let itemCount = decorationItem[key]?.count ?? 0
                 if (itemCount < 2) {
                     decorationItem[key] = []

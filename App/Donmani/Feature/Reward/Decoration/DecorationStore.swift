@@ -71,12 +71,6 @@ struct DecorationStore {
         
         var monthlyRecords: [Record]
         
-        var isSoundOn: Bool = false
-        let lottieAnimation = LottieAnimation.named(
-            "lottie_equalizer",
-            bundle: .designSystem
-        )
-        
         let lottieFinalAnimation = LottieAnimation.named(
             "lottie_reward_final_bottom_sheet",
             bundle: .designSystem
@@ -241,7 +235,6 @@ struct DecorationStore {
                     .reward_효과: state.selectedDecorationItem[.effect]?.name ?? "",
                     .reward_장식: state.selectedDecorationItem[.decoration]?.name ?? "",
                     .reward_별통이: state.selectedDecorationItem[.bottle]?.name ?? "",
-                    .reward_효과음: state.selectedDecorationItem[.sound]?.name ?? "",
                 ])
                 let item = state.selectedDecorationItem
                 let day: Day = .today
@@ -289,8 +282,6 @@ struct DecorationStore {
                         }
                     case .bottle:
                         await send(.changeBottleShapeItem(item.id, BottleShape(id: item.id)))
-                    case .sound:
-                        break
                     }
                 }
                 

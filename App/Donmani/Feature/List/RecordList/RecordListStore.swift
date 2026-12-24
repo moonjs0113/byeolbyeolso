@@ -109,11 +109,10 @@ struct RecordListStore {
             
             case .pushBottleCalendarView:
                 GA.Click(event: .listButton).send()
+                let year = Day.today.year
                 return .run { send in
-                    let year2025 = try await recordRepository.getYearlyRecordSummary(year: 2025)
-                    let year2026 = try await recordRepository.getYearlyRecordSummary(year: 2026)
-                    let result = [2025: year2025, 2026: year2026]
-                    await send(.delegate(.pushBottleCalendarView(result)))
+                    let summary = try await recordRepository.getYearlyRecordSummary(year: year)
+                    await send(.delegate(.pushBottleCalendarView([year: summary])))
                 }
                 
             case .addAppearCardView(let day):

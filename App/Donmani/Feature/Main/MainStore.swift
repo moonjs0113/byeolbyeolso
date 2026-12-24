@@ -190,16 +190,12 @@ struct MainStore {
             case .dismissNewStarBottleView:
                 state.isPresentingNewStarBottle = false
                 UINavigationController.isBlockSwipe = false
+                let year = Day.today.year
                 return .merge(
                     .send(.delegate(.completeNewStarBottleHomeEvent(shouldContinueImmediately: false))),
                     .run { send in
-                        async let year2025 = recordRepository.getYearlyRecordSummary(year: 2025)
-                        async let year2026 = recordRepository.getYearlyRecordSummary(year: 2026)
-                        let result = [
-                            2025: try await year2025,
-                            2026: try await year2026
-                        ]
-                        await send(.delegate(.pushBottleCalendarView(result)))
+                        let summary = try await recordRepository.getYearlyRecordSummary(year: year)
+                        await send(.delegate(.pushBottleCalendarView([year: summary])))
                     }
                 )
                 

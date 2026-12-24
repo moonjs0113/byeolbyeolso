@@ -11,6 +11,8 @@ import Domain
 
 @Reducer
 struct BottleCalendarStore {
+    /// 별통이 달력에서 제공하는 첫 연도
+    static let minYear = 2025
     
     // MARK: - State
     @ObservableState
@@ -20,45 +22,56 @@ struct BottleCalendarStore {
         var isPresentLoadingIndicator: Bool = false
         var isPresentYearSelectorBottomSheet: Bool = false
         
-        var starCount: [Int:[Int: Int]] = [:]
-        var lastDaysOfMonths: [Int: Int] {
-            Day.lastDaysOfMonths(
-                year: self.selectedYear
-            )
-        }
-        
-        let years = [2025, 2026]
+        let today: Day
+        let years: [Int]
+        var yearLoadingStates: [Int: YearLoadingState] = [:]
+        var starCount: [Int: [Int: Int]] = [:]
         var selectedYearIndex: Int
         var selectedYear: Int
-        var months: ClosedRange<Int> {
-            self.selectedYear == 2025 ? (3...12) : (1...12)
-        }
         
         var toastType: ToastType = .none
         
-        init(context: [Int: RecordCountSummary]) {
-            let today: Day = .today
-            let year = today.year
-            self.selectedYear = year
-            self.selectedYearIndex = years.firstIndex(of: year) ?? 0
+        init(context: [Int: RecordCountSummary], today: Day = .today) {
+            self.today = today
+            self.years = Array(BottleCalendarStore.minYear...max(BottleCalendarStore.minYear, today.year))
+            self.selectedYear = max(BottleCalendarStore.minYear, today.year)
+            self.selectedYearIndex = years.count - 1
             
             for year in years {
-                for month in ((year == 2025 ? 3 : 1)...12) {
-                    self.starCount[year, default: [:]][month] = context[year]?.monthlyRecords[month]?.recordCount ?? 0
-                    if self.starCount[year, default: [:]][month, default: -1] == 0 {
-                        let day = Day(year: year, month: month, day: 1)
-                        if day > today {
-                            self.starCount[year, default: [:]][month] = -1
-                        }
-                    }
+                if let summary = context[year] {
+                    apply(summary: summary, for: year)
                 }
             }
         }
+        
+        static func months(in year: Int) -> ClosedRange<Int> {
+            year == BottleCalendarStore.minYear ? (3...12) : (1...12)
+        }
+        
+        mutating func apply(summary: RecordCountSummary, for year: Int) {
+            var counts: [Int: Int] = [:]
+            for month in Self.months(in: year) {
+                let count = summary.monthlyRecords[month]?.recordCount ?? 0
+                let isFutureMonth = Day(year: year, month: month, day: 1) > today
+                counts[month] = count == 0 && isFutureMonth ? -1 : count
+            }
+            starCount[year] = counts
+            yearLoadingStates[year] = .loaded
+        }
+    }
+    
+    enum YearLoadingState: Equatable {
+        case loading
+        case loaded
+        case failed
     }
     
     // MARK: - Action
     enum Action: BindableAction {
         case onAppear
+        case retryYear(Int)
+        case didLoadYear(Int, RecordCountSummary)
+        case failedToLoadYear(Int)
         case closeTopBanner
         case showEmptyBottleToast
         case completeShowToast
@@ -70,7 +83,7 @@ struct BottleCalendarStore {
         case closeYearSelectorBottomSheet
         case selectYear
         
-        case fetchMonthlyRecord(Int)
+        case fetchMonthlyRecord(year: Int, month: Int)
         case delegate(Delegate)
         enum Delegate {
             case pushMonthlyBottleView(Day, [Record], [Reward])
@@ -91,6 +104,24 @@ struct BottleCalendarStore {
             switch action {
             case .onAppear:
                 state.isPresentingTopBanner = settings.shouldShowBottleCalendarTopBanner
+                let years = state.years.filter { state.yearLoadingStates[$0] == nil }
+                for year in years {
+                    state.yearLoadingStates[year] = .loading
+                }
+                return .merge(years.map { fetchYear($0) })
+                
+            case .retryYear(let year):
+                guard state.years.contains(year), state.yearLoadingStates[year] == .failed else {
+                    return .none
+                }
+                state.yearLoadingStates[year] = .loading
+                return fetchYear(year)
+                
+            case let .didLoadYear(year, summary):
+                state.apply(summary: summary, for: year)
+                
+            case .failedToLoadYear(let year):
+                state.yearLoadingStates[year] = .failed
                 
             case .closeTopBanner:
                 state.isPresentingTopBanner = false
@@ -123,8 +154,7 @@ struct BottleCalendarStore {
                     await send(.closeYearSelectorBottomSheet)
                 }
                 
-            case .fetchMonthlyRecord(let month):
-                let year = state.selectedYear
+            case let .fetchMonthlyRecord(year, month):
                 return .run { send in
                     let monthlyRecordState = try await recordRepository.getMonthlyRecordList(year: year, month: month)
                     let records = monthlyRecordState.records ?? []
@@ -143,6 +173,19 @@ struct BottleCalendarStore {
                 break
             }
             return .none
+        }
+    }
+    
+    private func fetchYear(_ year: Int) -> Effect<Action> {
+        .run { send in
+            do {
+                let summary = try await recordRepository.getYearlyRecordSummary(year: year)
+                await send(.didLoadYear(year, summary))
+            } catch is CancellationError {
+                return
+            } catch {
+                await send(.failedToLoadYear(year))
+            }
         }
     }
 }

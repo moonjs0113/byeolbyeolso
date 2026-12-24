@@ -11,6 +11,7 @@ import Domain
 enum ToastType {
     case maxNicknameLengthExceeded
     case specialCharactersNotAllowed
+    case failedToSaveNickname
     case successSaveDecoration
     case emptyRecordMonth
     case splashNetworkError
@@ -23,6 +24,8 @@ enum ToastType {
             "최대로 작성했어요"
         case .specialCharactersNotAllowed:
             "특수문자는 입력할 수 없어요"
+        case .failedToSaveNickname:
+            "닉네임을 저장하지 못했어요.\n잠시 후 다시 시도해 주세요."
         case .successSaveDecoration:
             "꾸미기를 반영했어요"
         case .emptyRecordMonth:
@@ -38,7 +41,7 @@ enum ToastType {
     
     var position: ToastPosition? {
         switch self {
-        case .maxNicknameLengthExceeded, .specialCharactersNotAllowed, .emptyRecordMonth, .splashNetworkError:
+        case .maxNicknameLengthExceeded, .specialCharactersNotAllowed, .failedToSaveNickname, .emptyRecordMonth, .splashNetworkError:
                 .bottom
         case .successSaveDecoration, .dailyFortuneNotice:
                 .top
@@ -49,7 +52,7 @@ enum ToastType {
     
     var icon: DImageAsset? {
         switch self {
-        case .maxNicknameLengthExceeded, .specialCharactersNotAllowed, .emptyRecordMonth, .splashNetworkError:
+        case .maxNicknameLengthExceeded, .specialCharactersNotAllowed, .failedToSaveNickname, .emptyRecordMonth, .splashNetworkError:
                 .warning
         case .successSaveDecoration:
                 .success

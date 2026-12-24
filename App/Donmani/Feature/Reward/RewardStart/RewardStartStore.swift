@@ -17,21 +17,18 @@ struct RewardStartStore {
         let recordCount: Int
         let isNotOpened: Bool
         let userName: String
-        let hasTodayRecord: Bool
-        let hasYesterdayRecord: Bool
+        let writableDay: WritableDay?
         
         init(
             recordCount: Int,
             isNotOpened: Bool,
             userName: String,
-            hasTodayRecord: Bool,
-            hasYesterdayRecord: Bool
+            writableDay: WritableDay?
         ) {
             self.recordCount = recordCount
             self.isNotOpened = isNotOpened
             self.userName = userName
-            self.hasTodayRecord = hasTodayRecord
-            self.hasYesterdayRecord = hasYesterdayRecord
+            self.writableDay = writableDay
         }
     }
     
@@ -86,7 +83,7 @@ struct RewardStartStore {
                 subTitle = "12번 기록하면 특별한 선물을 받아요"
                 buttonTitle = "지금 선물받기"
                 if (!context.isNotOpened) {
-                    if (context.hasTodayRecord && context.hasYesterdayRecord) {
+                    if context.writableDay == nil {
                         title = "오늘까지 받을 수 있는 선물을\n모두 받았어요"
                         isEnabledButton = false
                     } else {

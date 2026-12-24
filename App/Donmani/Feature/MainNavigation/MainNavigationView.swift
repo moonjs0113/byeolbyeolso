@@ -88,7 +88,7 @@ struct MainNavigationView: View {
                 mainState: DefaultStateFactory().makeMainState(
                     context: MainStore.Context(
                         records: [],
-                        hasRecord: (today: true, yesterday: false),
+                        writableDay: .yesterday,
 //                        decorationItem: [:],
                         isPresentingNewStarBottle: false,
                         decorationData: DecorationData(

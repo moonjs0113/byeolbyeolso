@@ -51,8 +51,7 @@ struct FortuneView: View {
                 selectedDay: $store.selectedDay,
                 referenceToday: store.referenceToday,
                 referenceYesterday: store.referenceYesterday,
-                hasTodayRecord: store.hasTodayRecord,
-                hasYesterdayRecord: store.hasYesterdayRecord,
+                writableDay: store.writableDay,
                 isFortuneCardFlipped: { day in
                     store.flippedDays.contains(day)
                 },
@@ -102,8 +101,7 @@ struct FortuneView: View {
                         },
                     referenceToday: .today,
                     referenceYesterday: .yesterday,
-                    hasTodayRecord: false,
-                    hasYesterdayRecord: false
+                    writableDay: .both
                 )
             )
         )

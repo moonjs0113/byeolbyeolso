@@ -14,21 +14,18 @@ struct FortuneStore {
         let fortunes: [Fortune]
         let referenceToday: Day
         let referenceYesterday: Day
-        let hasTodayRecord: Bool
-        let hasYesterdayRecord: Bool
+        let writableDay: WritableDay?
         
         init(
             fortunes: [Fortune],
             referenceToday: Day = .today,
             referenceYesterday: Day = .yesterday,
-            hasTodayRecord: Bool = false,
-            hasYesterdayRecord: Bool = false
+            writableDay: WritableDay? = .both
         ) {
             self.fortunes = fortunes
             self.referenceToday = referenceToday
             self.referenceYesterday = referenceYesterday
-            self.hasTodayRecord = hasTodayRecord
-            self.hasYesterdayRecord = hasYesterdayRecord
+            self.writableDay = writableDay
         }
     }
     
@@ -38,8 +35,7 @@ struct FortuneStore {
         let fortunes: [Fortune]
         let referenceToday: Day
         let referenceYesterday: Day
-        let hasTodayRecord: Bool
-        let hasYesterdayRecord: Bool
+        let writableDay: WritableDay?
         var selectedDay: Day
         var flippedDays: Set<Day> = []
         
@@ -52,16 +48,19 @@ struct FortuneStore {
             self.fortunes = context.fortunes
             self.referenceToday = context.referenceToday
             self.referenceYesterday = context.referenceYesterday
-            self.hasTodayRecord = context.hasTodayRecord
-            self.hasYesterdayRecord = context.hasYesterdayRecord
+            self.writableDay = context.writableDay
             self.selectedDay = context.fortunes.last?.day ?? context.referenceToday
         }
 
-        func recordEntryDayTitle(for day: Day) -> RecordEntryDayTitle? {
-            if day == referenceToday, !hasTodayRecord {
+        /// 선택한 날에 기록을 작성할 수 있으면 그 날을, 아니면 `nil`을 반환합니다.
+        func writableDay(for day: Day) -> WritableDay? {
+            guard let writableDay else {
+                return nil
+            }
+            if day == referenceToday, writableDay.includesToday {
                 return .today
             }
-            if day == referenceYesterday, !hasYesterdayRecord {
+            if day == referenceYesterday, writableDay.includesYesterday {
                 return .yesterday
             }
             return nil
@@ -81,7 +80,7 @@ struct FortuneStore {
         case delegate(Delegate)
         enum Delegate {
             case pop(Bool)
-            case pushRecordEntryPointView(RecordEntryDayTitle)
+            case pushRecordEntryPointView(WritableDay)
         }
     }
     
@@ -102,11 +101,11 @@ struct FortuneStore {
                 }
                 return .none
             case .touchRecordButton(let day):
-                guard let dayTitle = state.recordEntryDayTitle(for: day) else {
+                guard let writableDay = state.writableDay(for: day) else {
                     return .none
                 }
                 return .run { send in
-                    await send(.delegate(.pushRecordEntryPointView(dayTitle)))
+                    await send(.delegate(.pushRecordEntryPointView(writableDay)))
                 }
             case .touchBackButton:
                 return .run { send in

@@ -20,12 +20,7 @@ extension MainNavigationStore {
                 await send(.push(.rewardReceive(count)))
             }
         case .pushRecordEntryPointView:
-            return .run { send in
-                let context = RecordEntryPointStore.Context(
-                    recordEntryDayTitle: getRecordEntryDayTitleUseCase()
-                )
-                await send(.push(.record(context)))
-            }
+            return pushRecordEntryPoint(state: &state)
         case .pushDecorationView(let records, let decorationItem, let currentDecorationItem, let category):
             return .run { send in
                 let decorationData = convertDecorationData(rewards: currentDecorationItem)

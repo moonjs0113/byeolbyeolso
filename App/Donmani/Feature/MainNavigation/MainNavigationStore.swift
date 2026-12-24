@@ -8,7 +8,6 @@
 import UIKit
 import Networking
 import ComposableArchitecture
-import Core
 import Domain
 
 @Reducer
@@ -68,7 +67,7 @@ struct MainNavigationStore {
             case monthlyStarBottle(Day, [Record], [Reward])
             
             // Reward
-            case rewardStart(FeedbackInfo, Bool, Bool) // Today, Yesterday
+            case rewardStart(FeedbackInfo, WritableDay?)
             case rewardReceive(Int)
             case decoration([Record], [RewardItemCategory : [Reward]], [Reward], RewardItemCategory, DecorationData)
         }
@@ -81,7 +80,7 @@ struct MainNavigationStore {
     @Dependency(\.feedbackRepository) var feedbackRepository
     @Dependency(\.fileRepository) var fileRepository
     @Dependency(\.settings) var settings
-    @Dependency(\.getRecordEntryDayTitleUseCase) var getRecordEntryDayTitleUseCase
+    @Dependency(\.getWritableDayUseCase) var getWritableDayUseCase
     
     var body: some ReducerOf<Self> {
         Scope(
@@ -102,12 +101,7 @@ struct MainNavigationStore {
                     }
                     
                 case .pushRecordEntryPointView:
-                    return .run { send in
-                        let context = RecordEntryPointStore.Context(
-                            recordEntryDayTitle: getRecordEntryDayTitleUseCase()
-                        )
-                        await send(.push(.record(context)))
-                    }
+                    return pushRecordEntryPoint(state: &state)
                     
                 case .pushRecordListView:
                     return .run { send in
@@ -127,12 +121,12 @@ struct MainNavigationStore {
 
                 case .pushFortuneView(let fortunes):
                     return .run { send in
+                        let today: Day = .today
                         let context = FortuneStore.Context(
                             fortunes: fortunes,
-                            referenceToday: .today,
+                            referenceToday: today,
                             referenceYesterday: .yesterday,
-                            hasTodayRecord: recordRepository.load(date: .today).isSome,
-                            hasYesterdayRecord: recordRepository.load(date: .yesterday).isSome
+                            writableDay: getWritableDayUseCase(asOf: today)
                         )
                         await send(.push(.fortune(context)))
                     }
@@ -140,9 +134,8 @@ struct MainNavigationStore {
                 case .pushRewardStartView:
                     return .run { send in
                         let feedbackInfo = try await feedbackRepository.getFeedbackState()
-                        let hasTodayRecord = recordRepository.load(date: .today).isSome
-                        let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
-                        await send(.push(.rewardStart(feedbackInfo, hasTodayRecord, hasYesterdayRecord)))
+                        let writableDay = getWritableDayUseCase(asOf: .today)
+                        await send(.push(.rewardStart(feedbackInfo, writableDay)))
                     }
 
                 case .completeOnboardingEndHomeEvent(let shouldContinueImmediately):
@@ -178,9 +171,7 @@ struct MainNavigationStore {
                 state.path.removeAll()
                 var mainState = state.mainState
                 mainState.records.append(record)
-                let hasTodayRecord = recordRepository.load(date: .today).isSome
-                let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
-                mainState.canWriteRecord = !(hasTodayRecord && hasYesterdayRecord)
+                mainState.canWriteRecord = getWritableDayUseCase(asOf: .today) != nil
                 mainState.isNewStar += 1
                 mainState.starBottleAction = .addNewStar(record)
                 state.mainState = mainState

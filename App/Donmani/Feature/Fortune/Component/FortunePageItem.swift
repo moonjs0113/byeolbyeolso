@@ -14,8 +14,7 @@ struct FortunePageItem: View {
     let selectedDay: Day
     let referenceToday: Day
     let referenceYesterday: Day
-    let hasTodayRecord: Bool
-    let hasYesterdayRecord: Bool
+    let writableDay: WritableDay?
     let isFlipped: Bool
     let touchFortuneCardAction: (Day) -> Void
     let touchRecordAction: (Day) -> Void
@@ -25,10 +24,13 @@ struct FortunePageItem: View {
     }
 
     private var recordButtonLabel: String? {
-        if fortune.day == referenceToday, !hasTodayRecord {
+        guard let writableDay else {
+            return nil
+        }
+        if fortune.day == referenceToday, writableDay.includesToday {
             return "오늘 소비 기록하기"
         }
-        if fortune.day == referenceYesterday, !hasYesterdayRecord {
+        if fortune.day == referenceYesterday, writableDay.includesYesterday {
             return "어제 소비 기록하기"
         }
         return nil

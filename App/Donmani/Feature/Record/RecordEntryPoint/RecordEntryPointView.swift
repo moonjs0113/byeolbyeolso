@@ -136,7 +136,7 @@ struct RecordEntryPointView: View {
 #Preview {
     {
         let context = RecordEntryPointStore.Context(
-            recordEntryDayTitle: .oneDay
+            writableDay: .both
         )
         let state = DefaultStateFactory().makeRecordEntryPointState(context: context)
         let store = DefaultStoreFactory().makeRecordEntryPointStore(state: state)

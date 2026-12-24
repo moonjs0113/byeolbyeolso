@@ -12,15 +12,9 @@ public enum UseCaseFactory {
         DefaultIsLatestVersionUseCase()
     }
 
-    public static func makeGetRecordEntryDayTitleUseCase(
+    public static func makeGetWritableDayUseCase(
         recordRepository: RecordRepository
-    ) -> GetRecordEntryDayTitleUseCase {
-        DefaultGetRecordEntryDayTitleUseCase(recordRepository: recordRepository)
-    }
-
-    public static func makeCanWriteRecordUseCase(
-        recordRepository: RecordRepository
-    ) -> CanWriteRecordUseCase {
-        DefaultCanWriteRecordUseCase(recordRepository: recordRepository)
+    ) -> GetWritableDayUseCase {
+        DefaultGetWritableDayUseCase(recordRepository: recordRepository)
     }
 }

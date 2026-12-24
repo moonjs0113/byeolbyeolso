@@ -13,10 +13,10 @@ import Domain
 @Reducer
 struct RecordEntryPointStore {
     struct Context {
-        let recordEntryDayTitle: RecordEntryDayTitle
+        let writableDay: WritableDay
 
-        init(recordEntryDayTitle: RecordEntryDayTitle) {
-            self.recordEntryDayTitle = recordEntryDayTitle
+        init(writableDay: WritableDay) {
+            self.writableDay = writableDay
         }
     }
     
@@ -73,11 +73,11 @@ struct RecordEntryPointStore {
         var isError: Bool = false
         
         init(context: Context) {
-            self.dayType = context.recordEntryDayTitle == .yesterday ? .yesterday : .today
-            self.dayTitle = context.recordEntryDayTitle.displayTitle
+            self.dayType = context.writableDay == .yesterday ? .yesterday : .today
+            self.dayTitle = context.writableDay.displayTitle
             self.title = "\(self.dayTitle) 소비 정리해 볼까요?"
-            self.selectedDay = context.recordEntryDayTitle == .yesterday ? .yesterday : .today
-            self.isPresentingDayToggle = context.recordEntryDayTitle == .oneDay
+            self.selectedDay = context.writableDay == .yesterday ? .yesterday : .today
+            self.isPresentingDayToggle = context.writableDay == .both
             self.remainingTime = TimeManager.getRemainingTime()
         }
         

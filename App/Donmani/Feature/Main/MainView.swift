@@ -133,7 +133,7 @@ struct MainView: View {
             initialState: DefaultStateFactory().makeMainState(
                 context: MainStore.Context(
                     records: [],
-                    hasRecord: (true, true),
+                    writableDay: nil,
                     isPresentingNewStarBottle: false,
                     decorationData: DecorationData(
                         backgroundRewardData: nil,

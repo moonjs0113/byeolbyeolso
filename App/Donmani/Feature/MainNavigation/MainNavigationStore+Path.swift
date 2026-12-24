@@ -94,13 +94,12 @@ extension MainNavigationStore {
             state.path.append(.monthlyStarBottle(initialState))
             
             // Reward
-        case .rewardStart(let feedbackInfo, let hasTodayRecord, let hasYesterdayRecord):
+        case .rewardStart(let feedbackInfo, let writableDay):
             let context = RewardStartStore.Context(
                 recordCount: feedbackInfo.totalCount,
                 isNotOpened: feedbackInfo.isNotOpened,
                 userName: userRepository.getUserName(),
-                hasTodayRecord: hasTodayRecord,
-                hasYesterdayRecord: hasYesterdayRecord
+                writableDay: writableDay
             )
             let initialState = stateFactory.makeRewardStartState(context: context)
             state.path.append(.rewardStart(initialState))

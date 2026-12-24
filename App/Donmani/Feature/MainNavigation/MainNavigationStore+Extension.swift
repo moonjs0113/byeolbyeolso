@@ -25,8 +25,8 @@ extension MainNavigationStore {
         let items: [RewardItemCategory: Reward] = rewards.reduce(into: [:]) { result, item in
             result[item.category] = item
         }
-        let backgroundRewardData: Data? = items[.background].map { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
-        let effectRewardData: Data? = items[.effect].map { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
+        let backgroundRewardData: Data? = items[.background].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
+        let effectRewardData: Data? = items[.effect].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
         let decorationState = DecorationData.resolvedDecorationState(from: items[.decoration])
         let bottleRewardId: Int? = items[.bottle].map { $0.id }
         let bottleShape: BottleShape = bottleRewardId.map { BottleShape(id: $0) } ?? .default

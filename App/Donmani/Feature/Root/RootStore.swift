@@ -7,7 +7,6 @@
 
 import UIKit
 import ComposableArchitecture
-import Core
 import Domain
 
 @Reducer
@@ -54,7 +53,7 @@ struct RootStore {
     }
     
     @Dependency(\.fileRepository) var fileRepository
-    @Dependency(\.getRecordEntryDayTitleUseCase) var getRecordEntryDayTitleUseCase
+    @Dependency(\.getWritableDayUseCase) var getWritableDayUseCase
     
     var body: some ReducerOf<Self> {
         Reduce { state, action in
@@ -78,8 +77,7 @@ struct RootStore {
                     
                     let day: Day = .today
                     let monthlyRecordState = try await recordRepository.getMonthlyRecordList(year: day.year, month: day.month)
-                    let hasTodayRecord = recordRepository.load(date: .today).isSome
-                    let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
+                    let writableDay = getWritableDayUseCase(asOf: day)
                     let lastNewBottleGuideDay = Day(yyyymmdd: settings.lastNewBottleGuideDay) ?? .distantPast
                     var isPresentingNewStarBottle = false
                     if day > lastNewBottleGuideDay {
@@ -91,7 +89,7 @@ struct RootStore {
                     
                     let mainContext = MainStore.Context(
                         records: monthlyRecordState.records ?? [],
-                        hasRecord: (hasTodayRecord, hasYesterdayRecord),
+                        writableDay: writableDay,
                         isPresentingNewStarBottle: isPresentingNewStarBottle,
                         decorationData: convertDecorationData(items: monthlyRecordState.decorationItem)
                     )
@@ -105,8 +103,7 @@ struct RootStore {
                 return .run { @MainActor send in
                     let day: Day = .today
                     let monthlyRecordState = try await recordRepository.getMonthlyRecordList(year: day.year, month: day.month)
-                    let hasTodayRecord = recordRepository.load(date: .today).isSome
-                    let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
+                    let writableDay = getWritableDayUseCase(asOf: day)
                     let lastNewBottleGuideDay = Day(yyyymmdd: settings.lastNewBottleGuideDay) ?? .distantPast
                     var isPresentingNewStarBottle = false
                     if day > lastNewBottleGuideDay {
@@ -117,17 +114,15 @@ struct RootStore {
                     }
                     let mainContext = MainStore.Context(
                         records: monthlyRecordState.records ?? [],
-                        hasRecord: (hasTodayRecord, hasYesterdayRecord),
+                        writableDay: writableDay,
                         isPresentingNewStarBottle: isPresentingNewStarBottle,
                         decorationData: convertDecorationData(items: monthlyRecordState.decorationItem)
                     )
                     let mainState = stateFactory.makeMainState(context: mainContext)
                     var mainNavigationState = stateFactory.makeMainNavigationState(mainState: mainState)
                     
-                    if !(hasTodayRecord && hasYesterdayRecord) {
-                        let context = RecordEntryPointStore.Context(
-                            recordEntryDayTitle: getRecordEntryDayTitleUseCase()
-                        )
+                    if let writableDay {
+                        let context = RecordEntryPointStore.Context(writableDay: writableDay)
                         let recordEntryPointState = stateFactory.makeRecordEntryPointState(context: context)
                         mainNavigationState.path.append(.record(recordEntryPointState))
                         mainNavigationState.mainState.starBottleOpacity = 0.0
@@ -148,8 +143,8 @@ struct RootStore {
     }
     
     func convertDecorationData(items: [RewardItemCategory: Reward]) -> DecorationData {
-        let backgroundRewardData: Data? = items[.background].map { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
-        let effectRewardData: Data? = items[.effect].map { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
+        let backgroundRewardData: Data? = items[.background].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
+        let effectRewardData: Data? = items[.effect].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
         let decorationState = DecorationData.resolvedDecorationState(from: items[.decoration])
         let bottleRewardId: Int? = items[.bottle].map { $0.id }
         let bottleShape: BottleShape = bottleRewardId.map { BottleShape(id: $0) } ?? .default

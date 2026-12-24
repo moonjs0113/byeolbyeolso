@@ -127,7 +127,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 2, isNotOpened: true, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 2, isNotOpened: true, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)
@@ -136,7 +136,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 1, isNotOpened: true, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 1, isNotOpened: true, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)
@@ -145,7 +145,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 0, isNotOpened: false, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 0, isNotOpened: false, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)

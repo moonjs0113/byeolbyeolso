@@ -150,8 +150,7 @@ struct SettingView: View {
                     }
             }
             if store.isLoading {
-                Color.black.opacity(0.1)
-                    .ignoresSafeArea()
+                LoadingOverlay()
             }
         }
         .ignoresSafeArea(.keyboard)

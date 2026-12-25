@@ -112,7 +112,7 @@ struct RecordEntryPointView: View {
             }
             
             if store.isLoading {
-                Color.black.opacity(0.1)
+                LoadingOverlay()
             }
         }
         .background {

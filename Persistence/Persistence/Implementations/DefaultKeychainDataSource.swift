@@ -7,6 +7,7 @@
 
 import Foundation
 import Security
+import Core
 
 struct DefaultKeychainDataSource: KeychainDataSource {
     private enum DataType {
@@ -34,10 +35,7 @@ struct DefaultKeychainDataSource: KeychainDataSource {
 
     func getUserKey() -> String {
 #if DEBUG
-        if
-            let adminID = Bundle.main.object(forInfoDictionaryKey: "ADMIN_ID") as? String,
-            adminID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-        {
+        if let adminID = Bundle.main.infoString(forKey: "ADMIN_ID") {
             return adminID
         }
 #endif

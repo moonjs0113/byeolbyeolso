@@ -11,7 +11,6 @@ import Domain
 enum AppConfig {
     enum Key: String {
         case admobBannerAdUnitID = "ADMOB_BANNER_AD_UNIT_ID"
-        case adminID = "ADMIN_ID"
     }
 
     static func string(_ key: Key) -> String? {

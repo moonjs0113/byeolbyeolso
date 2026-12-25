@@ -11,6 +11,7 @@ import DesignSystem
 import Domain
 
 struct RecordEntryPointView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) var dismiss
     @Bindable var store: StoreOf<RecordEntryPointStore>
     let completeHandler: ((Record) -> Void)?
@@ -127,6 +128,10 @@ struct RecordEntryPointView: View {
         .onAppear {
             store.send(.startTimer)
             GA.View(event: .recordmain).send(parameters: [.screenType: store.dayTitle])
+        }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
         }
         .navigationBarBackButtonHidden()
     }

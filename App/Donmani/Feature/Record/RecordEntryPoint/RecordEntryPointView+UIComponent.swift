@@ -206,7 +206,7 @@ extension RecordEntryPointView {
             Button {
                 Task {
                     await store.send(.completeWrite).finish()
-                    if !store.isError, let record = store.record {
+                    if let record = store.record {
                         completeHandler?(record)
                     }
                 }

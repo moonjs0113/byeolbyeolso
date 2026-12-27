@@ -38,6 +38,40 @@ extension BottleCalendarView {
         .padding(.top, .s5)
     }
     
+    @ViewBuilder
+    func YearPage(year: Int) -> some View {
+        switch store.yearLoadingStates[year] {
+        case .loaded:
+            ScrollView {
+                MonthlyBottleGridView(
+                    year: year,
+                    months: BottleCalendarStore.State.months(in: year)
+                )
+                .padding(.top, 16)
+            }
+            
+        case .failed:
+            Button {
+                store.send(.retryYear(year))
+            } label: {
+                DText("다시 시도", style: .b1, weight: .regular, color: ColorPalette.Primary.deepBlue99)
+                    .padding(8)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 4)
+                            .stroke(ColorPalette.Primary.deepBlue99, lineWidth: 1)
+                    }
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            
+        case .loading, nil:
+            ProgressView()
+                .progressViewStyle(.circular)
+                .tint(ColorPalette.Primary.deepBlue99)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+    
     func MonthlyBottleGridView(
         year: Int,
         months: ClosedRange<Int>
@@ -51,18 +85,21 @@ extension BottleCalendarView {
                     Spacer()
                     MonthlyBottleView(
                         month: month,
+                        daysInMonth: Day.lastDaysOfMonths(year: year)[month, default: 0],
                         count: store.starCount[year]?[month] ?? 0
                     )
                     .onTapGesture {
-                        GA.Click(event: .list별통이Button).send(parameters: [.별통이ID: 2500 + month])
+                        GA.Click(event: .list별통이Button).send(parameters: [.별통이ID: (year % 100) * 100 + month])
                         if ((store.starCount[year]?[month] ?? 0) == 0) {
                             store.send(.showEmptyBottleToast)
                         } else {
                             store.send(.showLoading)
-                            store.send(.fetchMonthlyRecord(month))
+                            store.send(.fetchMonthlyRecord(year: year, month: month))
                         }
                         
                     }
+                    // 아직 열리지 않은 달(-1)은 탭할 수 없습니다.
+                    .allowsHitTesting((store.starCount[year]?[month] ?? 0) >= 0)
                     Spacer()
                 }
             }
@@ -71,6 +108,7 @@ extension BottleCalendarView {
     
     func MonthlyBottleView(
         month: Int,
+        daysInMonth: Int,
         count: Int
     ) -> some View {
         VStack(alignment: .center, spacing: 4) {
@@ -91,7 +129,7 @@ extension BottleCalendarView {
                             .frame(width: .s4, height: .s4)
                         HStack(alignment: .bottom,spacing: 0) {
                             DText("\(count)", style: .b2, weight: .semibold, color: ColorPalette.Neutral.gray80)
-                            DText("/\(store.lastDaysOfMonths[month, default: 0])", style: .b3, weight: .semibold, color: ColorPalette.Primary.deepBlue80)
+                            DText("/\(daysInMonth)", style: .b3, weight: .semibold, color: ColorPalette.Primary.deepBlue80)
                         }
                     }
                     .padding(.top, 6)

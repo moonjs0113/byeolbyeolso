@@ -97,7 +97,7 @@ extension RewardReceiveView {
     func RewardItemListView() -> some View {
         ZStack {
             TabView(selection: $store.rewardIndex) {
-                ForEach(0..<store.rewardCount, id: \.self) { i in
+                ForEach(store.rewardItems.indices, id: \.self) { i in
                     ZStack {
                         VStack {
                             Spacer()
@@ -122,11 +122,11 @@ extension RewardReceiveView {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             
-            if (store.rewardCount > 1) {
+            if (store.rewardItems.count > 1) {
                 VStack {
                     Spacer()
                     InstagramIndicator(
-                        count: store.rewardCount,
+                        count: store.rewardItems.count,
                         current: store.rewardIndex
                     )
                     .allowsHitTesting(false)

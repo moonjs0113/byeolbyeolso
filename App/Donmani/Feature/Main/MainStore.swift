@@ -7,7 +7,6 @@
 
 import UIKit
 import ComposableArchitecture
-import Core
 import DesignSystem
 import Domain
 
@@ -15,7 +14,7 @@ import Domain
 struct MainStore {
     struct Context {
         let records: [Record]
-        let hasRecord: (today: Bool, yesterday: Bool)
+        let writableDay: WritableDay?
         let isPresentingNewStarBottle: Bool
         let decorationData: DecorationData
     }
@@ -54,7 +53,7 @@ struct MainStore {
             self.day = .today
             self.records = context.records
             self.decorationData = context.decorationData
-            self.canWriteRecord = !(context.hasRecord.today && context.hasRecord.yesterday)
+            self.canWriteRecord = context.writableDay != nil
             self.isPresentingNewStarBottle = context.isPresentingNewStarBottle
         }
     }
@@ -85,6 +84,8 @@ struct MainStore {
         case touchFortuneToby
         case touchTodayFortuneConfirm
         case completeDailyFortuneDismiss
+        case failedToLoad
+        case completeShowToast
         
         case updateRewardUI(RewardItemData)
         
@@ -103,7 +104,7 @@ struct MainStore {
     
     // MARK: - Dependency
     @Dependency(\.userRepository) var userRepository
-    @Dependency(\.canWriteRecordUseCase) var canWriteRecordUseCase
+    @Dependency(\.getWritableDayUseCase) var getWritableDayUseCase
     @Dependency(\.recordRepository) var recordRepository
     @Dependency(\.fileRepository) var fileRepository
     @Dependency(\.rewardRepository) var rewardRepository
@@ -120,15 +121,15 @@ struct MainStore {
                 GA.View(event: .main).send()
                 state.day = .today
                 state.userName = userRepository.getUserName()
-                state.canWriteRecord = canWriteRecordUseCase()
+                state.canWriteRecord = getWritableDayUseCase(asOf: state.day) != nil
                 state.isPresentingRewardToolTipView = settings.shouldShowRewardToolTip
                 return .merge(
                     .send(.refreshNotificationPermissionStatus),
                     .run { send in
                         let day: Day = .today
                         let items = rewardRepository.loadEquippedItems(year: day.year, month: day.month)
-                        let backgroundRewardData: Data? = items[.background].map { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
-                        let effectRewardData: Data? = items[.effect].map { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
+                        let backgroundRewardData: Data? = items[.background].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .image) }
+                        let effectRewardData: Data? = items[.effect].flatMap { try? fileRepository.loadRewardData(from: $0, resourceType: .json) }
                         let decorationState = DecorationData.resolvedDecorationState(from: items[.decoration])
                         let bottleRewardId: Int? = items[.bottle].map { $0.id }
                         let bottleShape: BottleShape = bottleRewardId.map { BottleShape(id: $0) } ?? .default
@@ -146,9 +147,7 @@ struct MainStore {
                         let itemData = makeRewardItemData(items: items)
                         await send(.updateRewardUI(itemData))
                         
-                        let hasTodayRecord = recordRepository.load(date: .today).isSome
-                        let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
-                        if (hasTodayRecord && !hasYesterdayRecord) {
+                        if getWritableDayUseCase(asOf: day) == .yesterday {
                             await send(.checkToolTip)
                         }
                     }
@@ -188,23 +187,24 @@ struct MainStore {
                 state.isPresentingRecordYesterdayToolTip = true
                 
             case .dismissNewStarBottleView:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 state.isPresentingNewStarBottle = false
                 UINavigationController.isBlockSwipe = false
+                let year = Day.today.year
                 return .merge(
                     .send(.delegate(.completeNewStarBottleHomeEvent(shouldContinueImmediately: false))),
                     .run { send in
-                        async let year2025 = recordRepository.getYearlyRecordSummary(year: 2025)
-                        async let year2026 = recordRepository.getYearlyRecordSummary(year: 2026)
-                        let result = [
-                            2025: try await year2025,
-                            2026: try await year2026
-                        ]
-                        await send(.delegate(.pushBottleCalendarView(result)))
+                        let summary = try await recordRepository.getYearlyRecordSummary(year: year)
+                        await send(.delegate(.pushBottleCalendarView([year: summary])))
+                    } catch: { _, send in
+                        await send(.failedToLoad)
                     }
                 )
                 
             case .dismissAlreadyWrite:
                 state.isPresentingAlreadyWrite = false
+                UINavigationController.isBlockSwipe = false
                 return .send(.delegate(.completeOnboardingEndHomeEvent(shouldContinueImmediately: true)))
                 
             case .shakeTwice:
@@ -245,13 +245,23 @@ struct MainStore {
                 
             case .touchTodayFortuneConfirm:
                 state.isPresentingTodayFortuneView = false
+                state.isLoading = true
                 return .merge(
                     .send(.delegate(.completeFortuneHomeEvent(shouldContinueImmediately: false))),
                     requestWeeklyFortuneEffect()
                 )
                 
             case .touchFortuneToby:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 return requestWeeklyFortuneEffect()
+                
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
+                
+            case .completeShowToast:
+                state.toastType = .none
                 
             case .touchEnableNotificationButton:
                 GA.Click(event: .settingNotice).send()
@@ -285,6 +295,8 @@ extension MainStore {
             )
             .sorted { $0.day < $1.day }
             await send(.delegate(.pushFortuneView(fortunes)))
+        } catch: { _, send in
+            await send(.failedToLoad)
         }
     }
 
@@ -310,10 +322,10 @@ extension MainStore {
             }
         }
         return RewardItemData(
-            backgroundItem: items[.background].map { item in
+            backgroundItem: items[.background].flatMap { item in
                 try? fileRepository.loadRewardData(from: item, resourceType: .image)
             },
-            effectItem: items[.effect].map { item in
+            effectItem: items[.effect].flatMap { item in
                 try? fileRepository.loadRewardData(from: item, resourceType: .json)
             },
             decorationItemId: decorationItemId,

@@ -16,8 +16,7 @@ struct FortunePage: View {
     @Binding private var selectedDay: Day
     private let referenceToday: Day
     private let referenceYesterday: Day
-    private let hasTodayRecord: Bool
-    private let hasYesterdayRecord: Bool
+    private let writableDay: WritableDay?
     private let isFortuneCardFlipped: (Day) -> Bool
     private let touchFortuneCardAction: (Day) -> Void
     private let touchRecordAction: (Day) -> Void
@@ -30,8 +29,7 @@ struct FortunePage: View {
         selectedDay: Binding<Day>,
         referenceToday: Day,
         referenceYesterday: Day,
-        hasTodayRecord: Bool,
-        hasYesterdayRecord: Bool,
+        writableDay: WritableDay?,
         isFortuneCardFlipped: @escaping (Day) -> Bool,
         touchFortuneCardAction: @escaping (Day) -> Void,
         touchRecordAction: @escaping (Day) -> Void
@@ -40,8 +38,7 @@ struct FortunePage: View {
         self._selectedDay = selectedDay
         self.referenceToday = referenceToday
         self.referenceYesterday = referenceYesterday
-        self.hasTodayRecord = hasTodayRecord
-        self.hasYesterdayRecord = hasYesterdayRecord
+        self.writableDay = writableDay
         self.isFortuneCardFlipped = isFortuneCardFlipped
         self.touchFortuneCardAction = touchFortuneCardAction
         self.touchRecordAction = touchRecordAction
@@ -61,8 +58,7 @@ struct FortunePage: View {
                         selectedDay: selectedDay,
                         referenceToday: referenceToday,
                         referenceYesterday: referenceYesterday,
-                        hasTodayRecord: hasTodayRecord,
-                        hasYesterdayRecord: hasYesterdayRecord,
+                        writableDay: writableDay,
                         isFlipped: isFortuneCardFlipped(fortune.day),
                         touchFortuneCardAction: touchFortuneCardAction,
                         touchRecordAction: touchRecordAction
@@ -207,8 +203,7 @@ private struct PreviewFortunePage: View {
             selectedDay: $selectedDay,
             referenceToday: .today,
             referenceYesterday: .yesterday,
-            hasTodayRecord: false,
-            hasYesterdayRecord: false,
+            writableDay: .both,
             isFortuneCardFlipped: { _ in false },
             touchFortuneCardAction: { _ in },
             touchRecordAction: { _ in }

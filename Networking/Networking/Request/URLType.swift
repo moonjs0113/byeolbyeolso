@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Core
 
 public typealias DURL = URLType
 
@@ -67,14 +68,10 @@ public enum URLType {
     }
 
     private func configValue(for key: ConfigKey) -> String {
-        guard let value = Bundle.main.object(forInfoDictionaryKey: key.rawValue) as? String else {
-            assertionFailure("Missing \(key.rawValue) in Info.plist.")
+        guard let value = Bundle.main.infoString(forKey: key.rawValue) else {
+            assertionFailure("Missing or empty \(key.rawValue) in Info.plist.")
             return ""
         }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            assertionFailure("Empty \(key.rawValue) in Info.plist.")
-        }
-        return trimmed
+        return value
     }
 }

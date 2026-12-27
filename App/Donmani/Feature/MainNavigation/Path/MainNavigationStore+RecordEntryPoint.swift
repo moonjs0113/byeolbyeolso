@@ -10,6 +10,20 @@ import UIKit
 import Domain
 
 extension MainNavigationStore {
+    /// 작성할 수 있는 날이 있으면 기록 화면을 열고, 없으면 홈에서 이미 작성했다고 안내합니다.
+    func pushRecordEntryPoint(
+        state: inout MainNavigationStore.State
+    ) -> Effect<MainNavigationStore.Action> {
+        guard let writableDay = getWritableDayUseCase(asOf: .today) else {
+            state.path.removeAll()
+            state.currentHomeEvent = .onboardingEnd
+            state.mainState.isPresentingAlreadyWrite = true
+            return .none
+        }
+        let context = RecordEntryPointStore.Context(writableDay: writableDay)
+        return .send(.push(.record(context)))
+    }
+    
     func recordEntryPointDelegateAction(
         state: inout MainNavigationStore.State,
         action: RecordEntryPointStore.Action.Delegate

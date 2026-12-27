@@ -17,21 +17,18 @@ struct RewardStartStore {
         let recordCount: Int
         let isNotOpened: Bool
         let userName: String
-        let hasTodayRecord: Bool
-        let hasYesterdayRecord: Bool
+        let writableDay: WritableDay?
         
         init(
             recordCount: Int,
             isNotOpened: Bool,
             userName: String,
-            hasTodayRecord: Bool,
-            hasYesterdayRecord: Bool
+            writableDay: WritableDay?
         ) {
             self.recordCount = recordCount
             self.isNotOpened = isNotOpened
             self.userName = userName
-            self.hasTodayRecord = hasTodayRecord
-            self.hasYesterdayRecord = hasYesterdayRecord
+            self.writableDay = writableDay
         }
     }
     
@@ -59,6 +56,8 @@ struct RewardStartStore {
         var isPresentingFeedbackTitle: Bool = false
         var isPresentingFeedbackCard: Bool = false
         var isPresentingButton: Bool = true
+        var isLoading: Bool = false
+        var toastType: ToastType = .none
         var webURLString: String?
         
         let lottieAnimation = LottieAnimation.named(
@@ -86,7 +85,7 @@ struct RewardStartStore {
                 subTitle = "12번 기록하면 특별한 선물을 받아요"
                 buttonTitle = "지금 선물받기"
                 if (!context.isNotOpened) {
-                    if (context.hasTodayRecord && context.hasYesterdayRecord) {
+                    if context.writableDay == nil {
                         title = "오늘까지 받을 수 있는 선물을\n모두 받았어요"
                         isEnabledButton = false
                     } else {
@@ -116,6 +115,10 @@ struct RewardStartStore {
         case presentFeedbackTitle
         case presentFeedbackCard
         case presentNextButton
+        
+        case failedToLoad
+        case completeShowToast
+        case failedToLoadRewardCount
         
         case binding(BindingAction<State>)
         case delegate(Delegate)
@@ -168,11 +171,15 @@ struct RewardStartStore {
                             await send(.requestFeedbackCard)
                         }
                     } else {
+                        guard !state.isLoading else { return .none }
+                        state.isLoading = true
                         GA.Click(event: .rewardFeedbackButton).send()
                         UINavigationController.isBlockSwipe = true
                         return .run { send in
                             let count = try await rewardRepository.getNotOpenRewardCount()
                             await send(.delegate(.pushRewardReceiveView(count)))
+                        } catch: { _, send in
+                            await send(.failedToLoadRewardCount)
                         }
                     }
                 }
@@ -181,6 +188,8 @@ struct RewardStartStore {
                 state.webURLString = DURL.rewardFeedback.urlString
                 
             case .touchDecorationButton:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 GA.Click(event: .customizeRewardButton).send()
                 return .run { send in
                     let today: Day = .today
@@ -190,7 +199,20 @@ struct RewardStartStore {
                     let (decorationItem, currentDecorationItem, records) = try await (decorationItemTask, currentDecorationItemTask, recordsTask)
                     rewardRepository.saveRewards(items: decorationItem)
                     await send(.delegate(.pushDecorationView(records ?? [], decorationItem, currentDecorationItem, .background)))
+                } catch: { _, send in
+                    await send(.failedToLoad)
                 }
+                
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
+                
+            case .completeShowToast:
+                state.toastType = .none
+                
+            case .failedToLoadRewardCount:
+                UINavigationController.isBlockSwipe = false
+                return .send(.failedToLoad)
                 
             case .requestFeedbackCard:
                 return .run { send in

@@ -6,45 +6,25 @@
 //
 
 public enum RewardItemCategory: String, CaseIterable {
-    case background
-    case effect
-    case decoration
-    case bottle
-    case sound
+    case background = "BACKGROUND"
+    case effect = "EFFECT"
+    case decoration = "DECORATION"
+    case bottle = "CASE"
     
-    public static var cases: [RewardItemCategory] {
-        Self.allCases.dropLast()
-    }
+    private static let rawValueMap: [String: RewardItemCategory] = Dictionary(
+        uniqueKeysWithValues: allCases.map { ($0.rawValue, $0) }
+    )
     
     public var title: String {
         switch self {
-        case .background:
-            return "배경"
-        case .effect:
-            return "효과"
-        case .decoration:
-            return "장식"
-        case .bottle:
-            return "별통이"
-        case .sound:
-            return "효과음"
+        case .background:   "배경"
+        case .effect:       "효과"
+        case .decoration:   "장식"
+        case .bottle:       "별통이"
         }
     }
     
     public init(rawValue: String) {
-        switch rawValue {
-        case "EFFECT":
-            self = .effect
-        case "CASE":
-            self = .bottle
-        case "BACKGROUND":
-            self = .background
-        case "BGM":
-            self = .sound
-        case "DECORATION":
-            self = .decoration
-        default:
-            self = .background
-        }
+        self = Self.rawValueMap[rawValue] ?? .background
     }
 }

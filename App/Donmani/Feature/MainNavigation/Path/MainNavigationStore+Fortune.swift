@@ -20,8 +20,8 @@ extension MainNavigationStore {
                 state.path.pop(from: fortuneID)
             }
             return .none
-        case .pushRecordEntryPointView(let dayTitle):
-            let context = RecordEntryPointStore.Context(recordEntryDayTitle: dayTitle)
+        case .pushRecordEntryPointView(let writableDay):
+            let context = RecordEntryPointStore.Context(writableDay: writableDay)
             return .run { send in
                 await send(.push(.record(context)))
             }

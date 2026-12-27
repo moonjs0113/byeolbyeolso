@@ -8,7 +8,6 @@
 import UIKit
 import Networking
 import ComposableArchitecture
-import Core
 import Domain
 
 @Reducer
@@ -68,7 +67,7 @@ struct MainNavigationStore {
             case monthlyStarBottle(Day, [Record], [Reward])
             
             // Reward
-            case rewardStart(FeedbackInfo, Bool, Bool) // Today, Yesterday
+            case rewardStart(FeedbackInfo, WritableDay?)
             case rewardReceive(Int)
             case decoration([Record], [RewardItemCategory : [Reward]], [Reward], RewardItemCategory, DecorationData)
         }
@@ -81,7 +80,7 @@ struct MainNavigationStore {
     @Dependency(\.feedbackRepository) var feedbackRepository
     @Dependency(\.fileRepository) var fileRepository
     @Dependency(\.settings) var settings
-    @Dependency(\.getRecordEntryDayTitleUseCase) var getRecordEntryDayTitleUseCase
+    @Dependency(\.getWritableDayUseCase) var getWritableDayUseCase
     
     var body: some ReducerOf<Self> {
         Scope(
@@ -102,14 +101,11 @@ struct MainNavigationStore {
                     }
                     
                 case .pushRecordEntryPointView:
-                    return .run { send in
-                        let context = RecordEntryPointStore.Context(
-                            recordEntryDayTitle: getRecordEntryDayTitleUseCase()
-                        )
-                        await send(.push(.record(context)))
-                    }
+                    return pushRecordEntryPoint(state: &state)
                     
                 case .pushRecordListView:
+                    guard !state.mainState.isLoading else { return .none }
+                    state.mainState.isLoading = true
                     return .run { send in
                         let today: Day = .today
                         let monthlyRecordState = try await recordRepository.getMonthlyRecordList(
@@ -118,6 +114,8 @@ struct MainNavigationStore {
                         )
                         let records = monthlyRecordState.records ?? []
                         await send(.push(.monthlyRecordList(.today, records, true)))
+                    } catch: { _, send in
+                        await send(.mainAction(.failedToLoad))
                     }
                     
                 case .pushBottleCalendarView(let recordCountSummary):
@@ -127,22 +125,25 @@ struct MainNavigationStore {
 
                 case .pushFortuneView(let fortunes):
                     return .run { send in
+                        let today: Day = .today
                         let context = FortuneStore.Context(
                             fortunes: fortunes,
-                            referenceToday: .today,
+                            referenceToday: today,
                             referenceYesterday: .yesterday,
-                            hasTodayRecord: recordRepository.load(date: .today).isSome,
-                            hasYesterdayRecord: recordRepository.load(date: .yesterday).isSome
+                            writableDay: getWritableDayUseCase(asOf: today)
                         )
                         await send(.push(.fortune(context)))
                     }
                     
                 case .pushRewardStartView:
+                    guard !state.mainState.isLoading else { return .none }
+                    state.mainState.isLoading = true
                     return .run { send in
                         let feedbackInfo = try await feedbackRepository.getFeedbackState()
-                        let hasTodayRecord = recordRepository.load(date: .today).isSome
-                        let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
-                        await send(.push(.rewardStart(feedbackInfo, hasTodayRecord, hasYesterdayRecord)))
+                        let writableDay = getWritableDayUseCase(asOf: .today)
+                        await send(.push(.rewardStart(feedbackInfo, writableDay)))
+                    } catch: { _, send in
+                        await send(.mainAction(.failedToLoad))
                     }
 
                 case .completeOnboardingEndHomeEvent(let shouldContinueImmediately):
@@ -159,13 +160,17 @@ struct MainNavigationStore {
                 return path(id: id, action: action, &state)
 
             case .push(let destination):
+                hideLoading(&state)
                 return push(to: destination, &state)
                 
             case .completeWriteRecordContent(let recordContent):
-                UINavigationController.isBlockSwipe = true
-                if let recordWritingID = state.path.ids.last {
-                    state.path.pop(from: recordWritingID)
+                // 완료가 두 번 처리되어도 기록 화면까지 닫히지 않도록 작성 화면일 때만 닫습니다.
+                guard let recordWritingID = state.path.ids.last,
+                      case .recordWriting = state.path[id: recordWritingID] else {
+                    return .none
                 }
+                UINavigationController.isBlockSwipe = true
+                state.path.pop(from: recordWritingID)
                 if let recordID = state.path.ids.last {
                     if case var .record(recordState) = state.path[id: recordID] {
                         recordState.updateRecordContent(content: recordContent)
@@ -178,9 +183,7 @@ struct MainNavigationStore {
                 state.path.removeAll()
                 var mainState = state.mainState
                 mainState.records.append(record)
-                let hasTodayRecord = recordRepository.load(date: .today).isSome
-                let hasYesterdayRecord = recordRepository.load(date: .yesterday).isSome
-                mainState.canWriteRecord = !(hasTodayRecord && hasYesterdayRecord)
+                mainState.canWriteRecord = getWritableDayUseCase(asOf: .today) != nil
                 mainState.isNewStar += 1
                 mainState.starBottleAction = .addNewStar(record)
                 state.mainState = mainState

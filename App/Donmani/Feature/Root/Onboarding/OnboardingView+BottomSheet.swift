@@ -32,5 +32,8 @@ extension OnboardingView {
             }
             .padding(.top, -10)
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
 }

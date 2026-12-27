@@ -12,6 +12,7 @@ import Networking
 import Domain
 
 struct RewardStartView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) private var dismiss
     @Bindable var store: StoreOf<RewardStartStore>
     
@@ -99,11 +100,19 @@ struct RewardStartView: View {
             if store.isPresentingGuideBottomSheet {
                 RewardGuideBottomSheet()
             }
+            
+            if store.isLoading {
+                LoadingOverlay()
+            }
         }
         .webSheet(url: $store.webURLString)
         .onAppear {
             store.send(.toggleGuideBottomSheet)
             GA.View(event: .received).send()
+        }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
         }
         .navigationBarBackButtonHidden()
         .background {
@@ -127,7 +136,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 2, isNotOpened: true, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 2, isNotOpened: true, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)
@@ -136,7 +145,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 1, isNotOpened: true, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 1, isNotOpened: true, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)
@@ -145,7 +154,7 @@ struct RewardStartView: View {
 
 #Preview {
     {
-        let context = RewardStartStore.Context(recordCount: 0, isNotOpened: false, userName: "", hasTodayRecord: false, hasYesterdayRecord: false)
+        let context = RewardStartStore.Context(recordCount: 0, isNotOpened: false, userName: "", writableDay: .both)
         let state = DefaultStateFactory().makeRewardStartState(context: context)
         let store = DefaultStoreFactory().makeRewardStartStore(state: state)
         return RewardStartView(store: store)

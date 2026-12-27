@@ -94,6 +94,7 @@ struct FortuneFlipCard: View, Animatable {
             }
             DText(fortune.content, style: .b1, weight: .regular, color: .fromHex("#04091E"))
                 .lineSpacing(8)
+                .lineLimit(6)
             HStack {
                 DText("⭐️ \(fortune.item)", style: .b3, weight: .medium, color: .fromHex("#FFFFFF"))
                     .kerning(-0.5)
@@ -107,7 +108,8 @@ struct FortuneFlipCard: View, Animatable {
             }
             Spacer(minLength: 0)
         }
-        .padding(20)
+        .padding(.top, 20)
+        .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             cardBackground(ColorPalette.Semantic.dailyFortuneBackground)

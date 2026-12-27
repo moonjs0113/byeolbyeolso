@@ -51,7 +51,7 @@ struct StatisticsView: View {
             }
         }
         .background {
-            BackgroundView()
+            GradientBackground()
         }
         .webSheet(url: $store.webURLString)
         .onAppear {

@@ -45,6 +45,9 @@ extension RecordWritingView {
                 }
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func CancelRecordConfirmView() -> some View {
@@ -92,6 +95,9 @@ extension RecordWritingView {
                 }
                 .padding(.vertical, 8)
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
     }
 }

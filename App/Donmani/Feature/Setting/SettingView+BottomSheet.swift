@@ -30,8 +30,7 @@ extension SettingView {
                 
                 Button {
                     dismissSheet {
-                        UINavigationController.isBlockSwipe = false
-                        isPresentingRecordGuideView.toggle()
+                        store.send(.closeRecordGuideView)
                     }
                 } label: {
                     ZStack {
@@ -47,6 +46,9 @@ extension SettingView {
                 .padding(.vertical, 8)
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func EditNameView() -> some View {
@@ -55,32 +57,22 @@ extension SettingView {
                 DispatchQueue.main.async {
                     isFocusToTextField = false
                 }
-                isPresentingEditNameView = false
-                UINavigationController.isBlockSwipe = false
+                store.send(.closeEditNameView)
             }
         ) { dismissSheet in
             VStack(alignment: .leading, spacing: .s5) {
                 VStack(spacing: 4) {
-                    TextField(text: $editUserName) { }
+                    TextField(text: $store.editUserName) { }
                         .font(DFont.font(.b1, weight: .medium))
                         .foregroundStyle(ColorPalette.Neutral.gray95)
                         .focused($isFocusToTextField)
-                        .onChange(of: editUserName) { oldValue, newValue in
-                            let isValidCharacter = (editUserName.range(of: pattern, options: .regularExpression) != nil)
-                            if (newValue.count == 0) {
-                                return
-                            }
-                            if !isValidCharacter {
-                                toastManager.show(.specialCharactersNotAllowed)
-                                editUserName = oldValue
-                            } else if newValue.count > 12 {
-                                toastManager.show(.maxNicknameLengthExceeded)
-                                editUserName = oldValue
-                            }
+                        .disabled(store.isSavingUserName)
+                        .onChange(of: store.editUserName) { oldValue, _ in
+                            store.send(.validateEditUserName(previous: oldValue))
                         }
                     HStack {
                         Spacer()
-                        DText("\(editUserName.count)/12", style: .b2, weight: .regular, color: ColorPalette.Primary.deepBlue80)
+                        DText("\(store.editUserName.count)/\(SettingStore.State.maxUserNameLength)", style: .b2, weight: .regular, color: ColorPalette.Primary.deepBlue80)
                     }
                 }
                 .padding(.bottom, 8)
@@ -92,20 +84,27 @@ extension SettingView {
                         .multilineTextAlignment(.leading)
                     
                     Spacer()
-                    DCompleteButton(
-                        isActive: isSaveEnable
-                    ) {
-                        isFocusToTextField = false
-                        Task {
-                            let newUserName = try await userRepository.updateUserName(newUserName: editUserName).userName
-                            isPresentingEditNameView = false
-                            store.send(.updateUserName(newUserName))
-                            UINavigationController.isBlockSwipe = false
+                    if store.isSavingUserName {
+                        // 완료 버튼과 같은 자리를 차지하도록 크기를 맞춥니다.
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(ColorPalette.Primary.deepBlue99)
+                            .frame(width: 60, height: 40)
+                            .padding(.bottom, 12)
+                    } else {
+                        DCompleteButton(
+                            isActive: store.isSaveEnabled
+                        ) {
+                            isFocusToTextField = false
+                            store.send(.touchSaveUserNameButton)
                         }
+                        .frame(alignment: .trailing)
                     }
-                    .frame(alignment: .trailing)
                 }
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
         
     }

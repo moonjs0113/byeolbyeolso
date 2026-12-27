@@ -12,6 +12,7 @@ import Lottie
 import Domain
 
 struct RewardReceiveView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) private var dismiss
     @Bindable var store: StoreOf<RewardReceiveStore>
     
@@ -49,13 +50,21 @@ struct RewardReceiveView: View {
                 .animation(.easeInOut(duration: 0.3), value: store.isPresentingBackButton)
                 .padding(.defaultLayoutPadding)
             }
+            
+            if store.isLoading {
+                LoadingOverlay()
+            }
         }
         .onAppear {
             GA.View(event: .reward).send()
         }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
+        }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
     }
 }

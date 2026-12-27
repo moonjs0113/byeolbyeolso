@@ -11,6 +11,7 @@ import ComposableArchitecture
 import Domain
 
 struct RecordListView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) var dismiss
     @Bindable var store: StoreOf<RecordListStore>
     
@@ -61,14 +62,21 @@ struct RecordListView: View {
                 BottleCalendarToolTipView(store: store)
             }
             
+            if store.isLoading {
+                LoadingOverlay()
+            }
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
         .onAppear {
             GA.View(event: .recordhistory).send()
             store.send(.onAppear)
+        }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
         }
         .onDisappear {
             if store.records.count > 0 {

@@ -16,7 +16,6 @@ extension RewardItemResponse {
             name: self.name,
             imageUrl: self.imageUrl,
             jsonUrl: self.jsonUrl,
-            soundUrl: self.mp3Url,
             thumbnailUrl: self.thumbnailUrl,
             category: RewardItemCategory(rawValue: self.category),
             newAcquiredFlag: self.newAcquiredFlag,
@@ -25,7 +24,6 @@ extension RewardItemResponse {
             resourceType: {
                 if self.imageUrl.isSome { return .image }
                 if self.jsonUrl.isSome { return .json }
-                if self.mp3Url.isSome { return .mp3 }
                 return .image
             }()
         )

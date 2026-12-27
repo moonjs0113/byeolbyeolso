@@ -16,11 +16,4 @@ public extension Optional {
     var isSome: Bool {
         !isNil
     }
-
-    func map<T>(_ action: (Wrapped) -> T?) -> T? {
-        if let value = self {
-            return action(value)
-        }
-        return nil
-    }
 }

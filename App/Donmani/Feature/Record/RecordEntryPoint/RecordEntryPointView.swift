@@ -11,6 +11,7 @@ import DesignSystem
 import Domain
 
 struct RecordEntryPointView: View {
+    @EnvironmentObject private var toastManager: ToastManager
     @Environment(\.dismiss) var dismiss
     @Bindable var store: StoreOf<RecordEntryPointStore>
     let completeHandler: ((Record) -> Void)?
@@ -111,12 +112,12 @@ struct RecordEntryPointView: View {
             }
             
             if store.isLoading {
-                Color.black.opacity(0.1)
+                LoadingOverlay()
             }
         }
         .background {
             ZStack {
-                BackgroundView()
+                GradientBackground()
                 if store.isReadyToSave {
                     Color.black.opacity(0.6)
                         .ignoresSafeArea()
@@ -128,6 +129,10 @@ struct RecordEntryPointView: View {
             store.send(.startTimer)
             GA.View(event: .recordmain).send(parameters: [.screenType: store.dayTitle])
         }
+        .onChange(of: store.toastType) { _, type in
+            toastManager.show(type)
+            store.send(.completeShowToast)
+        }
         .navigationBarBackButtonHidden()
     }
 }
@@ -136,7 +141,7 @@ struct RecordEntryPointView: View {
 #Preview {
     {
         let context = RecordEntryPointStore.Context(
-            recordEntryDayTitle: .oneDay
+            writableDay: .both
         )
         let state = DefaultStateFactory().makeRecordEntryPointState(context: context)
         let store = DefaultStoreFactory().makeRecordEntryPointStore(state: state)

@@ -16,12 +16,7 @@ extension MainNavigationStore {
     ) -> Effect<MainNavigationStore.Action> {
         switch action {
         case  .pushRecordEntryPointView:
-            return .run { send in
-                let context = RecordEntryPointStore.Context(
-                    recordEntryDayTitle: getRecordEntryDayTitleUseCase()
-                )
-                await send(.push(.record(context)))
-            }
+            return pushRecordEntryPoint(state: &state)
         
         case .pushBottleCalendarView(let result):
             return .run { send in

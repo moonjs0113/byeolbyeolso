@@ -14,7 +14,6 @@ import Domain
 struct SettingView: View {
     enum Menutype {
         case decoration
-        case sound
         case notification
         case notice
         case recordGuide
@@ -25,8 +24,6 @@ struct SettingView: View {
             switch self {
             case .decoration:
                 "꾸미기"
-            case .sound:
-                "별통이 효과음"
             case .notification:
                 "앱 푸시 알림"
             case .notice:
@@ -48,26 +45,7 @@ struct SettingView: View {
     @Bindable var store: StoreOf<SettingStore>
     
     let width = UIScreen.main.bounds.width
-    @State var isPresentingRecordGuideView = false
-    @State var isPresentingEditNameView = false
-    @State var isSaveEnabled = true
-    @State var editUserName: String = ""
-    @State var isNotificationEnabled = false
-    @State var isNoticeNotRead = false
-    @State var isDecorationNotRead = false
-    
     @FocusState var isFocusToTextField: Bool
-    
-    @Dependency(\.userRepository) var userRepository
-    @Dependency(\.settings) var settings
-    let notificationManager = NotificationManager()
-    
-    let pattern = "^[ㄱ-ㅎㅏ-ㅣ가-힣a-zA-Z0-9\\s]+$"
-    var isSaveEnable: Bool {
-        let isValidCount = (2 <= editUserName.count && editUserName.count <= 12)
-        let isValidCharacter = (editUserName.range(of: pattern, options: .regularExpression) != nil)
-        return isValidCount && isValidCharacter
-    }
     
     var body: some View {
         ZStack {
@@ -95,11 +73,8 @@ struct SettingView: View {
                                 .frame(width: 100, height: 100)
                             HStack(spacing: 6) {
                                 Button {
-                                    GA.Click(event: .settingNickname).send()
-                                    editUserName = store.userName
+                                    store.send(.touchEditNameButton)
                                     isFocusToTextField = true
-                                    isPresentingEditNameView = true
-                                    UINavigationController.isBlockSwipe = true
                                 } label: {
                                     DText(store.userName, style: .b1, weight: .semibold, color: .white)
                                     DImage(DImageAsset.edit)
@@ -121,17 +96,10 @@ struct SettingView: View {
                                 store.send(.touchNotificationButton)
                             }
                             MenuButton(type: .notice) {
-                                GA.Click(event: .settingNotice).send()
-                                Task {
-                                    try await userRepository.putNoticeStatus()
-                                    isNoticeNotRead = false
-                                    store.send(.touchNoticeButton)
-                                }
+                                store.send(.touchNoticeButton)
                             }
                             MenuButton(type: .recordGuide) {
-                                GA.Click(event: .settingRules).send()
-                                UINavigationController.isBlockSwipe = true
-                                isPresentingRecordGuideView.toggle()
+                                store.send(.touchRecordGuideButton)
                             }
                             
                             MenuButton(type: .feedback) {
@@ -149,33 +117,23 @@ struct SettingView: View {
                 .webSheet(url: $store.webURLString)
                 .onChange(of: scenePhase) { oldPhase, newPhase  in
                     if newPhase == .active {
-                        notificationManager.getNotificationPermissionStatus { status in
-                            if (status == .authorized) {
-                                notificationManager.registerForRemoteNotifications()
-                            } else {
-                                notificationManager.unregisterForRemoteNotifications()
-                            }
-                            isNotificationEnabled = (status == .authorized)
-                        }
+                        store.send(.scenePhaseActive)
                     }
                 }
                 .onAppear() {
-                    notificationManager.getNotificationPermissionStatus { status in
-                        isNotificationEnabled = (status == .authorized)
-                    }
-                    Task {
-                        isNoticeNotRead = !(try await userRepository.getNoticeStatus())
-                        isDecorationNotRead = (try await userRepository.getRewardStatus())
-                    }
-                    GA.View(event: .setting).send()
+                    store.send(.onAppear)
+                }
+                .onChange(of: store.toastType) { _, type in
+                    toastManager.show(type)
+                    store.send(.completeShowToast)
                 }
                 .navigationBarBackButtonHidden()
             }
             .scrollBounceBehavior(.basedOnSize)
             .background {
-                BackgroundView()
+                GradientBackground()
             }
-            if isPresentingEditNameView {
+            if store.isPresentingEditNameView {
                 EditNameView()
                     .padding(.bottom, keyboard.currentHeight)
                     .animation(.easeOut(duration: 0.3), value: keyboard.currentHeight)
@@ -185,11 +143,14 @@ struct SettingView: View {
                         UINavigationController.isBlockSwipe = false
                     }
             }
-            if isPresentingRecordGuideView {
+            if store.isPresentingRecordGuideView {
                 RecordGuideView()
                     .onDisappear {
                         UINavigationController.isBlockSwipe = false
                     }
+            }
+            if store.isLoading {
+                LoadingOverlay()
             }
         }
         .ignoresSafeArea(.keyboard)
@@ -212,7 +173,7 @@ struct SettingView: View {
                                 .frame(width: 6, height: 6)
                                 .padding(.bottom, 18)
                         }
-                        .opacity(isNoticeNotRead ? 1 : 0)
+                        .opacity(store.isNoticeNotRead ? 1 : 0)
                     }
                     
                     if type == .decoration {
@@ -222,7 +183,7 @@ struct SettingView: View {
                                 .frame(width: 6, height: 6)
                                 .padding(.bottom, 18)
                         }
-                        .opacity(isDecorationNotRead ? 1 : 0)
+                        .opacity(store.isDecorationNotRead ? 1 : 0)
                     }
                     
                     Spacer()
@@ -233,7 +194,7 @@ struct SettingView: View {
                 HStack {
                     Spacer()
                     if type == .notification {
-                        DToggle(isOn: $isNotificationEnabled)
+                        DToggle(isOn: $store.isNotificationEnabled)
                     }
                 }
                 .padding(.horizontal, .defaultLayoutPadding)

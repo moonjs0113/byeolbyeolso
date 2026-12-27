@@ -34,6 +34,8 @@ struct RecordListStore {
         let progressPoint: CGFloat
         var isPresentingBottleCalendarToolTipView: Bool = false
         var dateSet: Set<Day>
+        var isLoading: Bool = false
+        var toastType: ToastType = .none
         
         init(context: Context) {
             self.records = context.records
@@ -63,6 +65,8 @@ struct RecordListStore {
         case pushStatisticsView
         case pushBottleCalendarView
         case addAppearCardView(Day?)
+        case failedToLoad
+        case completeShowToast
         
         case delegate(Delegate)
         enum Delegate {
@@ -98,6 +102,8 @@ struct RecordListStore {
                 }
                 
             case .pushStatisticsView:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 let day = state.day
                 return .run { send in
                     let records = try await recordRepository.getMonthlyRecordList(
@@ -105,16 +111,28 @@ struct RecordListStore {
                         month: day.month
                     ).records ?? []
                     await send(.delegate(.pushStatisticsView(day, records)))
+                } catch: { _, send in
+                    await send(.failedToLoad)
                 }
             
             case .pushBottleCalendarView:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 GA.Click(event: .listButton).send()
+                let year = Day.today.year
                 return .run { send in
-                    let year2025 = try await recordRepository.getYearlyRecordSummary(year: 2025)
-                    let year2026 = try await recordRepository.getYearlyRecordSummary(year: 2026)
-                    let result = [2025: year2025, 2026: year2026]
-                    await send(.delegate(.pushBottleCalendarView(result)))
+                    let summary = try await recordRepository.getYearlyRecordSummary(year: year)
+                    await send(.delegate(.pushBottleCalendarView([year: summary])))
+                } catch: { _, send in
+                    await send(.failedToLoad)
                 }
+                
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
+                
+            case .completeShowToast:
+                state.toastType = .none
                 
             case .addAppearCardView(let day):
                 if let day {

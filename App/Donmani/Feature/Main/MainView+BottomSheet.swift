@@ -36,6 +36,9 @@ extension MainView {
                 }
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func NewStarBottleView() -> some View {
@@ -88,6 +91,9 @@ extension MainView {
                 }
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func OnboardingEndView() -> some View {
@@ -110,6 +116,9 @@ extension MainView {
                 }
             }
             .padding(.top, -10)
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
     }
     
@@ -169,6 +178,9 @@ extension MainView {
                     }
                 }
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
     }
 }

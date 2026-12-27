@@ -34,6 +34,8 @@ struct RewardReceiveStore {
         var isPresentingRewards: Bool = false
         var isPlayingLottie: Bool = false
         var isPresentingBackButton: Bool  = true
+        var isLoading: Bool = false
+        var toastType: ToastType = .none
         
         
         var rewardItems: [Reward] = []
@@ -76,6 +78,8 @@ struct RewardReceiveStore {
         case presentRewardContent
         case presentRewardButton
         case dismissLottie
+        case failedToLoad
+        case completeShowToast
         
         case binding(BindingAction<State>)
         
@@ -91,6 +95,8 @@ struct RewardReceiveStore {
         Reduce { state, action in
             switch action {
             case .touchNextButton:
+                guard !state.isLoading else { return .none }
+                state.isLoading = true
                 if state.rewardItems.isEmpty {
                     return .run { send in
                         GA.Click(event: .rewardReceivedButton).send()
@@ -99,6 +105,8 @@ struct RewardReceiveStore {
                             try? await fileRepository.saveRewardData(from: reward)
                         }
                         await send(.receiveRewardItems(rewards))
+                    } catch: { _, send in
+                        await send(.failedToLoad)
                     }
                 } else {
                     GA.Click(event: .customizeRewardButton).send()
@@ -110,10 +118,20 @@ struct RewardReceiveStore {
                         async let recordsTask = recordRepository.loadRecords(year: today.year, month: today.month)
                         let (decorationItem, currentDecorationItem, records) = try await (decorationItemTask, currentDecorationItemTask, recordsTask)
                         await send(.delegate(.pushDecorationView(records ?? [], decorationItem, currentDecorationItem, category)))
+                    } catch: { _, send in
+                        await send(.failedToLoad)
                     }
                 }
                 
+            case .failedToLoad:
+                state.isLoading = false
+                state.toastType = .splashNetworkError
+                
+            case .completeShowToast:
+                state.toastType = .none
+                
             case .receiveRewardItems(let rewardItems):
+                state.isLoading = false
                 state.buttonTitle = "받은 선물 꾸며보기"
                 state.isPresentingBackButton = false
                 state.rewardItems = rewardItems

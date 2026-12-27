@@ -49,7 +49,7 @@ struct RootView: View {
             }
             .animation(.smooth, value: store.route)
             .background {
-                BackgroundView(colors: [
+                GradientBackground(colors: [
                     ColorPalette.Semantic.backgroundTop,
                     ColorPalette.Semantic.backgroundBottom,
                 ])

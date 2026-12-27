@@ -13,10 +13,10 @@ import Domain
 @Reducer
 struct RecordEntryPointStore {
     struct Context {
-        let recordEntryDayTitle: RecordEntryDayTitle
+        let writableDay: WritableDay
 
-        init(recordEntryDayTitle: RecordEntryDayTitle) {
-            self.recordEntryDayTitle = recordEntryDayTitle
+        init(writableDay: WritableDay) {
+            self.writableDay = writableDay
         }
     }
     
@@ -70,14 +70,14 @@ struct RecordEntryPointStore {
         var isReadyToSave: Bool = false
         var isFullWriting: Bool = false
         var isLoading: Bool = false
-        var isError: Bool = false
+        var toastType: ToastType = .none
         
         init(context: Context) {
-            self.dayType = context.recordEntryDayTitle == .yesterday ? .yesterday : .today
-            self.dayTitle = context.recordEntryDayTitle.displayTitle
+            self.dayType = context.writableDay == .yesterday ? .yesterday : .today
+            self.dayTitle = context.writableDay.displayTitle
             self.title = "\(self.dayTitle) 소비 정리해 볼까요?"
-            self.selectedDay = context.recordEntryDayTitle == .yesterday ? .yesterday : .today
-            self.isPresentingDayToggle = context.recordEntryDayTitle == .oneDay
+            self.selectedDay = context.writableDay == .yesterday ? .yesterday : .today
+            self.isPresentingDayToggle = context.writableDay == .both
             self.remainingTime = TimeManager.getRemainingTime()
         }
         
@@ -111,6 +111,8 @@ struct RecordEntryPointStore {
         case cancelSave
         case errorSave
         case completeWrite
+        case didSaveRecord(Record)
+        case completeShowToast
         
         case startTimer
         case checkRemainingTime
@@ -254,9 +256,13 @@ struct RecordEntryPointStore {
             
             case .errorSave:
                 state.isLoading = false
-                state.isError = true
+                state.toastType = .failedToSaveRecord
+                
+            case .completeShowToast:
+                state.toastType = .none
                 
             case .completeWrite:
+                guard !state.isLoading else { return .none }
                 state.isLoading = true
                 var buffer: [RecordContent]? = nil
                 if (state.badRecord != nil || state.goodRecord != nil) {
@@ -282,13 +288,26 @@ struct RecordEntryPointStore {
                 }
                 GA.Click(event: .confirmSubmitButton).send(parameters: gaParameter)
                 
+                let record = Record(
+                    day: state.selectedDay,
+                    records: records ?? []
+                )
+                return .run { send in
+                    try await recordRepository.postRecord(record: record)
+                    await send(.didSaveRecord(record))
+                } catch: { _, send in
+                    await send(.errorSave)
+                }
+                
+            case .didSaveRecord(let record):
+                // 서버에 저장된 기록만 앱에 반영합니다.
                 let yesterday = DateManager.shared.getFormattedDate(for: .yesterday, .yearMonthDay)
                 let lastDate = settings.lastWriteRecordDate.isEmpty
                 ? yesterday
                 : settings.lastWriteRecordDate
                 if (yesterday == lastDate) {
                     let streakCount = settings.streakSubmitCount
-                    gaParameter = [.screenType: state.dayType]
+                    var gaParameter: [GA.Parameter: Any] = [.screenType: state.dayType]
                     if let good = state.goodRecord {
                         gaParameter = [.good: good.category]
                     }
@@ -300,16 +319,8 @@ struct RecordEntryPointStore {
                     settings.lastWriteRecordDate = DateManager.shared.getFormattedDate(for: .today)
                     GA.Submit(event: .streakSubmit).send(parameters: gaParameter)
                 }
-                let record = Record(
-                    day: state.selectedDay,
-                    records: records ?? []
-                )
-                state.record = record
                 recordRepository.save(record)
-                state.isError = false
-                return .run { send in
-                    try await recordRepository.postRecord(record: record)
-                }
+                state.record = record
                 
             case .startTimer:
                 state.isPresentingEmptyRecordToolTip = settings.shouldShowEmptyRecordToolTip

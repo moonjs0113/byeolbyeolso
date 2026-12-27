@@ -45,15 +45,9 @@ struct BottleCalendarView: View {
                 }
                 TabView(selection: $store.selectedYear) {
                     ForEach(store.years, id: \.self) { year in
-                        ScrollView {
-                            MonthlyBottleGridView(
-                                year: year,
-                                months: year == 2025 ? (3...12) : (1...12)
-                            )
-                                .padding(.top, 16)
-                        }
-                        .frame(width: .screenWidth)
-                        .ignoresSafeArea(edges: .bottom)
+                        YearPage(year: year)
+                            .frame(width: .screenWidth)
+                            .ignoresSafeArea(edges: .bottom)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
@@ -72,7 +66,7 @@ struct BottleCalendarView: View {
         }
         .navigationBarBackButtonHidden()
         .background {
-            BackgroundView()
+            GradientBackground()
         }
         .overlay {
             if store.isPresentLoadingIndicator {

@@ -44,6 +44,29 @@ extension MainNavigationStore {
         }
     }
     
+    /// 다음 화면으로 넘어갈 때 요청을 보낸 화면의 로딩을 끕니다.
+    func hideLoading(_ state: inout MainNavigationStore.State) {
+        state.mainState.isLoading = false
+        
+        guard let id = state.path.ids.last, let element = state.path[id: id] else { return }
+        switch element {
+        case .monthlyRecordList(var childState):
+            childState.isLoading = false
+            state.path[id: id] = .monthlyRecordList(childState)
+        case .rewardStart(var childState):
+            childState.isLoading = false
+            state.path[id: id] = .rewardStart(childState)
+        case .rewardReceive(var childState):
+            childState.isLoading = false
+            state.path[id: id] = .rewardReceive(childState)
+        case .setting(var childState):
+            childState.isLoading = false
+            state.path[id: id] = .setting(childState)
+        default:
+            break
+        }
+    }
+    
     func push(
         to destination: Action.Destination,
         _ state: inout MainNavigationStore.State
@@ -94,13 +117,12 @@ extension MainNavigationStore {
             state.path.append(.monthlyStarBottle(initialState))
             
             // Reward
-        case .rewardStart(let feedbackInfo, let hasTodayRecord, let hasYesterdayRecord):
+        case .rewardStart(let feedbackInfo, let writableDay):
             let context = RewardStartStore.Context(
                 recordCount: feedbackInfo.totalCount,
                 isNotOpened: feedbackInfo.isNotOpened,
                 userName: userRepository.getUserName(),
-                hasTodayRecord: hasTodayRecord,
-                hasYesterdayRecord: hasYesterdayRecord
+                writableDay: writableDay
             )
             let initialState = stateFactory.makeRewardStartState(context: context)
             state.path.append(.rewardStart(initialState))

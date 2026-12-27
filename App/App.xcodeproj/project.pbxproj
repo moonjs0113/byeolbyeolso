@@ -81,13 +81,6 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		C75F7BD72E86299700B5BBDE /* Exceptions for "Donmani" folder in "DonmaniTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Manager/VersionManager.swift,
-			);
-			target = C7A6A25D2D4A826D00B4CF35 /* DonmaniTests */;
-		};
 		C78151322D61225C00026BC1 /* Exceptions for "Donmani" folder in "Donmani" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -102,7 +95,6 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				C78151322D61225C00026BC1 /* Exceptions for "Donmani" folder in "Donmani" target */,
-				C75F7BD72E86299700B5BBDE /* Exceptions for "Donmani" folder in "DonmaniTests" target */,
 			);
 			path = Donmani;
 			sourceTree = "<group>";
@@ -206,6 +198,7 @@
 				C7A6A24B2D4A826B00B4CF35 /* Frameworks */,
 				C7A6A24C2D4A826B00B4CF35 /* Resources */,
 				C7A5DA962D7D6ED200C3BC6D /* Embed Frameworks */,
+				C7F1D5A12F0A000200000001 /* Upload dSYMs to Firebase */,
 			);
 			buildRules = (
 			);
@@ -349,6 +342,51 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C7F1D5A12F0A000200000001 /* Upload dSYMs to Firebase */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 8;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+				"${DWARF_DSYM_FOLDER_PATH}/Core.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/Core.framework.dSYM/Contents/Resources/DWARF/Core",
+				"${DWARF_DSYM_FOLDER_PATH}/Core.framework.dSYM/Contents/Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/DesignSystem.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/DesignSystem.framework.dSYM/Contents/Resources/DWARF/DesignSystem",
+				"${DWARF_DSYM_FOLDER_PATH}/DesignSystem.framework.dSYM/Contents/Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/Domain.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/Domain.framework.dSYM/Contents/Resources/DWARF/Domain",
+				"${DWARF_DSYM_FOLDER_PATH}/Domain.framework.dSYM/Contents/Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/Networking.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/Networking.framework.dSYM/Contents/Resources/DWARF/Networking",
+				"${DWARF_DSYM_FOLDER_PATH}/Networking.framework.dSYM/Contents/Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/Persistence.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/Persistence.framework.dSYM/Contents/Resources/DWARF/Persistence",
+				"${DWARF_DSYM_FOLDER_PATH}/Persistence.framework.dSYM/Contents/Info.plist",
+				"${DWARF_DSYM_FOLDER_PATH}/Repositories.framework.dSYM",
+				"${DWARF_DSYM_FOLDER_PATH}/Repositories.framework.dSYM/Contents/Resources/DWARF/Repositories",
+				"${DWARF_DSYM_FOLDER_PATH}/Repositories.framework.dSYM/Contents/Info.plist",
+			);
+			name = "Upload dSYMs to Firebase";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+			shellPath = /bin/sh;
+			shellScript = "# 아카이브할 때만 실행된다. 앱과 내부 모듈의 dSYM을 Crashlytics로 올린다.\n# 업로드에 실패해도 아카이브는 계속된다.\nUPLOADER=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\"\nPLIST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/GoogleService-Info.plist\"\n\nset -- \"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}\"\nfor MODULE in Core DesignSystem Domain Networking Persistence Repositories; do\n  set -- \"$@\" \"${DWARF_DSYM_FOLDER_PATH}/${MODULE}.framework.dSYM\"\ndone\n\nif OUTPUT=$(\"$UPLOADER\" -gsp \"$PLIST\" -p ios -- \"$@\" 2>&1); then\n  echo \"$OUTPUT\"\nelse\n  # \"error:\"가 그대로 찍히면 Xcode가 빌드 오류로 표시한다.\n  echo \"$OUTPUT\" | sed 's/error:/failed:/g'\n  echo \"warning: Firebase dSYM upload failed. Upload the dSYMs from the archive manually.\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		C7A6A24A2D4A826B00B4CF35 /* Sources */ = {
@@ -520,7 +558,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = Donmani/Donmani.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Donmani/Assets/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -538,7 +576,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0.0;
+				MARKETING_VERSION = 2.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nexters.Donmani;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -558,7 +596,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = Donmani/Donmani.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Donmani/Assets/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -576,7 +614,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 3.0.0;
+				MARKETING_VERSION = 2.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.nexters.Donmani;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

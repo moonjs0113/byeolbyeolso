@@ -56,6 +56,9 @@ extension RecordEntryPointView {
                 .padding(.vertical, 8)
             }
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
     
     func RecordEmptyConfirmView() -> some View {
@@ -103,6 +106,9 @@ extension RecordEntryPointView {
                 }
                 .padding(.vertical, 10)
             }
+        }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
         }
     }
 }

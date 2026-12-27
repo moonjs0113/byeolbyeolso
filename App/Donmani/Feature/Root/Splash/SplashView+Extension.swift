@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Core
 import Networking
 import Domain
 
@@ -85,10 +86,10 @@ extension SplashView {
     private func checkAppVersion() {
         Task {
             let infoDictionaryKey = "CFBundleShortVersionString"
-            let appVersion = (Bundle.main.infoDictionary?[infoDictionaryKey] as? String) ?? "0.0"
+            let appVersion = Bundle.main.infoString(forKey: infoDictionaryKey) ?? "0.0"
             settings.appVersion = appVersion
             let updateInfo = try await appVersionRepository.getAppVersion()
-            let isLatestVersion = VersionManager().isLastestVersion(store: updateInfo.latestVersion, current: appVersion)
+            let isLatestVersion = isLatestVersionUseCase(store: updateInfo.latestVersion, current: appVersion)
             self.isLatestVersion = isLatestVersion
             if updateInfo.isUpdateRequired {
                 if !isLatestVersion {

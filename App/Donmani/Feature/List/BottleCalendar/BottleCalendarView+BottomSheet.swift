@@ -32,5 +32,8 @@ extension BottleCalendarView {
             }
             .padding(.top, -.s3)
         }
+        .onAppear {
+            UINavigationController.isBlockSwipe = true
+        }
     }
 }

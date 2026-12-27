@@ -64,7 +64,7 @@ struct MonthlyStarBottleView: View {
 struct EmptyStarBottleView: View {
     var body: some View {
         ZStack {
-            BackgroundView(colors: [
+            GradientBackground(colors: [
                 ColorPalette.Semantic.backgroundTop,
                 ColorPalette.Semantic.backgroundBottom,
             ])
